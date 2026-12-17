@@ -3,6 +3,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using Xunit;
 using Xunit.v3;
 
@@ -66,24 +67,102 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
         string[] arguments = ["-lang", "slang", "-target", "hlsl", "-entry", "PSMain", "-stage", "fragment", "--", "-"];
 
         var clock = Stopwatch.StartNew();
+        var samples = new StringBuilder();
+        using var done = new ManualResetEventSlim();
+        var sampler = new Thread(() => SampleWhileSlow(clock, done, samples)) { IsBackground = true, Name = "slangc first-run sampler" };
+        sampler.Start();
         try
         {
             (int exitCode, _, string stderr) = SlangCompiler.RunSlangc(
                 slangc, directory, Source, arguments, FirstRunTimeout, CancellationToken.None);
+            done.Set();
+            sampler.Join();
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "took {0:0.00} s (exit {1}; module cache {2} before it){3}",
+                "took {0:0.00} s (exit {1}; module cache {2} before it){3}{4}",
                 clock.Elapsed.TotalSeconds,
                 exitCode,
                 cached ? "present" : "absent",
-                exitCode == 0 ? "" : ": " + stderr.Trim());
+                exitCode == 0 ? "" : ": " + stderr.Trim(),
+                samples);
         }
         catch (TimeoutException ex)
         {
+            done.Set();
+            sampler.Join();
             // Not a failure by itself: every test that runs slangc still checks its own run.
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "did not finish in {0:0} s: {1}", FirstRunTimeout.TotalSeconds, ex.Message);
+                "did not finish in {0:0} s: {1}{2}", FirstRunTimeout.TotalSeconds, ex.Message, samples);
+        }
+    }
+
+    /// <summary>
+    /// While a first run is still going after 5 s, every 5 s: the machine's top CPU users over
+    /// the interval, and slangc's threads and whether its compiler library is loaded yet. A slow
+    /// first run then says whether slangc was starved, waiting, or still loading.
+    /// </summary>
+    private static void SampleWhileSlow(Stopwatch clock, ManualResetEventSlim done, StringBuilder samples)
+    {
+        Dictionary<int, (string Name, TimeSpan Cpu)> previous = CpuByProcess();
+        while (!done.Wait(TimeSpan.FromSeconds(5)))
+        {
+            Dictionary<int, (string Name, TimeSpan Cpu)> now = CpuByProcess();
+            var busiest = now
+                .Where(p => previous.ContainsKey(p.Key))
+                .Select(p => (p.Value.Name, Pid: p.Key, Seconds: (p.Value.Cpu - previous[p.Key].Cpu).TotalSeconds))
+                .OrderByDescending(p => p.Seconds)
+                .Take(6)
+                .Select(p => string.Format(CultureInfo.InvariantCulture, "{0}({1}) {2:0.0}s", p.Name, p.Pid, p.Seconds));
+            samples.AppendLine().Append(string.Format(
+                CultureInfo.InvariantCulture,
+                "  at {0:0} s: {1} logical cores; CPU over the last 5 s: {2}",
+                clock.Elapsed.TotalSeconds, Environment.ProcessorCount, string.Join(", ", busiest)));
+            foreach (Process child in Process.GetProcessesByName("slangc"))
+            {
+                using (child)
+                    samples.AppendLine().Append("    ").Append(DescribeSlangc(child));
+            }
+            previous = now;
+        }
+    }
+
+    private static Dictionary<int, (string Name, TimeSpan Cpu)> CpuByProcess()
+    {
+        var result = new Dictionary<int, (string, TimeSpan)>();
+        foreach (Process process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                try
+                {
+                    result[process.Id] = (process.ProcessName, process.TotalProcessorTime);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                {
+                    // Exited, or not ours to read.
+                }
+            }
+        }
+        return result;
+    }
+
+    private static string DescribeSlangc(Process slangc)
+    {
+        try
+        {
+            string threads = string.Join(", ", slangc.Threads.Cast<ProcessThread>().Select(t =>
+                t.ThreadState == System.Diagnostics.ThreadState.Wait ? $"{t.Id}:Wait/{t.WaitReason}" : $"{t.Id}:{t.ThreadState}"));
+            bool library = slangc.Modules.Cast<ProcessModule>().Any(m =>
+                m.ModuleName.StartsWith("slang-compiler", StringComparison.OrdinalIgnoreCase) || m.ModuleName.StartsWith("libslang-compiler", StringComparison.Ordinal));
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "slangc({0}) up {1:0.0} s, CPU {2:0.00} s, compiler library loaded: {3}, threads: {4}",
+                slangc.Id, (DateTime.Now - slangc.StartTime).TotalSeconds, slangc.TotalProcessorTime.TotalSeconds, library, threads);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return $"slangc({slangc.Id}): unreadable ({ex.Message})";
         }
     }
 }
