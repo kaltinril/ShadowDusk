@@ -246,10 +246,14 @@
 .PARAMETER SkipDesktopGL4LinkAbort
   Skip the three MonoGame DesktopGL4 drivers that abort the whole process on a strict GL driver
   (Intel's Windows driver; issue #487): XnbContentLoadGl, VertexSemanticsGl and KniEffectTestGl.
-  MonoGame's native DesktopGL4 links a throwaway vertex-shader/pixel-shader pair on every effect
-  switch and kills the process if the driver refuses it (MonoGame/MonoGame#9612). The skip is
-  printed, and the run is NOT the full release gate: do the release run on a lenient-driver
-  (NVIDIA/AMD) box without this switch. Remove the switch once #9612 is fixed.
+  MonoGame 3.8.6's native DesktopGL4 links a throwaway vertex-shader/pixel-shader pair on every
+  effect switch and kills the process if the driver refuses it (MonoGame/MonoGame#9612). The skip
+  is printed, and the run is NOT the full release gate: do the release run on a lenient-driver
+  (NVIDIA/AMD) box without this switch. #9612 is fixed in 3.8.7-preview.1 but in no stable release
+  yet, and two of the aborts are not #9612 at all: KniEffectTestGl draws a pair that really does
+  not link on a strict driver, and VertexSemanticsGl's integer-dialect rows do not compile on a
+  strict core profile (project_facts.md, "Known upstream bugs"). Remove the switch only when a
+  stable release carries the fix AND both drivers skip those rows on a strict core profile.
 
 .PARAMETER SkipRestore
   Skip `tools/restore.ps1` (the vkd3d-shader native the DX/KNI-DX/FNA gates P/Invoke). Use only
