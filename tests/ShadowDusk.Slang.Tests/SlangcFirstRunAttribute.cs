@@ -116,12 +116,17 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
                 .Select(p => string.Format(CultureInfo.InvariantCulture, "{0}({1}) {2:0.0}s", p.Name, p.Pid, p.Seconds));
             samples.AppendLine().Append(string.Format(
                 CultureInfo.InvariantCulture,
-                "  at {0:0} s: {1} logical cores; CPU over the last 5 s: {2}",
+                "  at {0:0} s: {1} logical cores; CPU since the last sample: {2}",
                 clock.Elapsed.TotalSeconds, Environment.ProcessorCount, string.Join(", ", busiest)));
             foreach (Process child in Process.GetProcessesByName("slangc"))
             {
                 using (child)
                     samples.AppendLine().Append("    ").Append(DescribeSlangc(child));
+            }
+            foreach (Process host in Process.GetProcesses().Where(p => p.ProcessName.StartsWith("ShadowDusk.", StringComparison.Ordinal) || p.ProcessName == "testhost"))
+            {
+                using (host)
+                    samples.AppendLine().Append("    ").Append(DescribeScheduling(host));
             }
             previous = now;
         }
@@ -147,18 +152,39 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
         return result;
     }
 
+    /// <summary>A process's priority class and base priority, and how many of its threads are
+    /// runnable, at which priorities: says whether slangc lost the CPU to load or to priority.</summary>
+    private static string DescribeScheduling(Process process)
+    {
+        try
+        {
+            ProcessThread[] threads = process.Threads.Cast<ProcessThread>().ToArray();
+            var runnable = threads.Where(t => t.ThreadState is System.Diagnostics.ThreadState.Running or System.Diagnostics.ThreadState.Ready).ToArray();
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0}({1}) class {2}, base {3}, {4} threads, {5} running or ready at priorities [{6}]",
+                process.ProcessName, process.Id, process.PriorityClass, process.BasePriority, threads.Length, runnable.Length,
+                string.Join(",", runnable.Select(t => t.CurrentPriority)));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return $"{process.ProcessName}({process.Id}): unreadable ({ex.Message})";
+        }
+    }
+
     private static string DescribeSlangc(Process slangc)
     {
         try
         {
             string threads = string.Join(", ", slangc.Threads.Cast<ProcessThread>().Select(t =>
-                t.ThreadState == System.Diagnostics.ThreadState.Wait ? $"{t.Id}:Wait/{t.WaitReason}" : $"{t.Id}:{t.ThreadState}"));
+                (t.ThreadState == System.Diagnostics.ThreadState.Wait ? $"{t.Id}:Wait/{t.WaitReason}" : $"{t.Id}:{t.ThreadState}")
+                + $"@{t.CurrentPriority}/{t.BasePriority}"));
             bool library = slangc.Modules.Cast<ProcessModule>().Any(m =>
                 m.ModuleName.StartsWith("slang-compiler", StringComparison.OrdinalIgnoreCase) || m.ModuleName.StartsWith("libslang-compiler", StringComparison.Ordinal));
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "slangc({0}) up {1:0.0} s, CPU {2:0.00} s, compiler library loaded: {3}, threads: {4}",
-                slangc.Id, (DateTime.Now - slangc.StartTime).TotalSeconds, slangc.TotalProcessorTime.TotalSeconds, library, threads);
+                "slangc({0}) class {5}, up {1:0.0} s, CPU {2:0.00} s, compiler library loaded: {3}, threads (current/base priority): {4}",
+                slangc.Id, (DateTime.Now - slangc.StartTime).TotalSeconds, slangc.TotalProcessorTime.TotalSeconds, library, threads, slangc.PriorityClass);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
         {
