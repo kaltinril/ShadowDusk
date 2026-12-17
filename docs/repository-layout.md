@@ -238,8 +238,8 @@ ShadowDusk/
 │                                  #     backend, run on its own, not in the gate script),
 │                                  #   GL texture breadth (TextureBreadthValidation: cube + 3D texture render,
 │                                  #     in-process assert, Linux GL CI lane),
-│                                  #   forward compat (ForwardCompat: the SAME v10 bytes rendered on seven
-│                                  #     MonoGame releases, 3.8.1.263 (the measured floor) to 3.8.6
+│                                  #   forward compat (ForwardCompat: the SAME v10 bytes rendered on ten
+│                                  #     MonoGame releases, 3.8.1.263 (the measured floor) to 3.8.6.1
 │                                  #     + compare_forwardcompat.py, run-forwardcompat.ps1),
 │                                  #   shared source linked into the drivers (not projects): Shared/ (GL
 │                                  #     renderers + shader inputs), SharedDx/ (DX renderers, headless

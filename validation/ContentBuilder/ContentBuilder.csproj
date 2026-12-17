@@ -39,9 +39,9 @@
 
   <!-- Phase 69: -p:MonoGameVersion=3.8.6 builds the gate on the 3.8.6 Content Builder
        (MonoGameVersion.targets moves the pipeline and WindowsDX packages). Each release's
-       template pins its own DXC tool package; 3.8.6's moved to 1.9.2607.*. -->
+       template pins its own DXC tool package; 3.8.6's moved to 1.9.2607.* (3.8.6.1 keeps it). -->
   <PropertyGroup>
-    <MonoGameToolDxcVersion Condition="'$(MonoGameVersion)' == '3.8.6'">1.9.2607.1</MonoGameToolDxcVersion>
+    <MonoGameToolDxcVersion Condition="$(MonoGameVersion.StartsWith('3.8.6'))">1.9.2607.1</MonoGameToolDxcVersion>
     <MonoGameToolDxcVersion Condition="'$(MonoGameToolDxcVersion)' == ''">1.8.2505.11</MonoGameToolDxcVersion>
   </PropertyGroup>
 

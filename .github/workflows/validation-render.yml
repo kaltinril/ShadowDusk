@@ -401,7 +401,7 @@ jobs:
           xvfb-run -a dotnet run --project validation/Candidate -c Release --no-build
           python validation/compare.py
 
-      # Phase 69: the core of this lane again on MonoGame 3.8.6, the newest release, built with
+      # Phase 69: the core of this lane again on MonoGame 3.8.6, the newer-MonoGame arm, built with
       # -p:MonoGameVersion=3.8.6 (validation/MonoGameVersion.targets: own lock file, and
       # MonoGameVersionGuard exits 3 unless 3.8.6 actually loaded). Last in the job on purpose: it
       # rebuilds these drivers into the same bin, so every --no-build step above runs the pinned arm
@@ -747,7 +747,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Phase 69: the core of this lane again on MonoGame 3.8.6, the newest release, built with
+      # Phase 69: the core of this lane again on MonoGame 3.8.6, the newer-MonoGame arm, built with
       # -p:MonoGameVersion=3.8.6 (validation/MonoGameVersion.targets: own lock file, and
       # MonoGameVersionGuard exits 3 unless 3.8.6 actually loaded). Last in the job on purpose: it
       # rebuilds these drivers into the same bin, so every --no-build step above runs the pinned arm
@@ -997,7 +997,7 @@ jobs:
           SHADOWDUSK_VK_CONTROL: whole-file-pairing
         run: validation/run-with-vk-validation.sh control-whole-file-pairing --expect-red 'CONTROL-DETECTED' -- xvfb-run -a dotnet run --project validation/VsDrivenVulkan -c Release --no-build -- regslots
 
-      # Phase 69: the core of this lane again on MonoGame 3.8.6, the newest release, built with
+      # Phase 69: the core of this lane again on MonoGame 3.8.6, the newer-MonoGame arm, built with
       # -p:MonoGameVersion=3.8.6 (validation/MonoGameVersion.targets: own lock file, and
       # MonoGameVersionGuard exits 3 unless 3.8.6 actually loaded). Last in the job on purpose: it
       # rebuilds these drivers into the same bin, so every --no-build step above runs the pinned arm

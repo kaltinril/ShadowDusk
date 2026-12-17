@@ -14,6 +14,8 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Added
 
+- **MonoGame 3.8.6.1 (stable 2026-11-04) is validated.** The default v10 output renders pixel-identically on it, as on every release from 3.8.1.263 (the forward-compat matrix now covers ten releases, 3.8.1.263 to 3.8.6.1). The rest of the MonoGame gates were run on it once and match their 3.8.6 results on DesktopGL, DesktopGL4, WindowsDX12 and DesktopVK; WindowsDX matched on the corpus, VS rig, Apos.Shapes and modern-feature gates, and its remaining device gates could not run on the test machine. The MGCB plugin builds on `dotnet mgcb` 3.8.6.1, and `ContentPipelineApiBindingTests` now checks the content plugins against the 3.8.6.1 content pipeline. MonoGame 3.8.6.1 did not restore the `ContentIdentity` constructor 3.8.6 removed, so ShadowDusk 0.24.0 or later is still required for the content plugins. No output changed.
+
 ### Changed
 
 ### Fixed
