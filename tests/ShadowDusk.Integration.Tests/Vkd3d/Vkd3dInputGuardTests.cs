@@ -4,7 +4,6 @@ using System.Diagnostics;
 using ShadowDusk.Integration.Tests.Dxc;
 using Shouldly;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Vkd3d;
 

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using Xunit;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
@@ -41,7 +42,8 @@ internal static class WindowsDllSearch
 /// <summary>A fact that runs only on Windows and is reported as skipped elsewhere.</summary>
 public sealed class WindowsFactAttribute : FactAttribute
 {
-    public WindowsFactAttribute()
+    public WindowsFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsWindows())
             Skip = WindowsDllSearch.NotWindows;
@@ -51,7 +53,8 @@ public sealed class WindowsFactAttribute : FactAttribute
 /// <summary>A theory that runs only on Windows and is reported as skipped elsewhere.</summary>
 public sealed class WindowsTheoryAttribute : TheoryAttribute
 {
-    public WindowsTheoryAttribute()
+    public WindowsTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsWindows())
             Skip = WindowsDllSearch.NotWindows;
@@ -64,7 +67,8 @@ public sealed class WindowsTheoryAttribute : TheoryAttribute
 /// </summary>
 public sealed class WindowsSdkDxilFactAttribute : FactAttribute
 {
-    public WindowsSdkDxilFactAttribute()
+    public WindowsSdkDxilFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsWindows())
             Skip = WindowsDllSearch.NotWindows;

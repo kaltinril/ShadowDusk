@@ -23,3 +23,13 @@ dotnet_diagnostic.CS8603.severity = error
 dotnet_diagnostic.CS8604.severity = error
 dotnet_diagnostic.CS8618.severity = error
 dotnet_diagnostic.CS8625.severity = error
+
+[tests/**.cs]
+# xUnit1051 (pass TestContext.Current.CancellationToken to every call that takes a token) is off
+# for the test projects, on purpose. It arrived with xunit.v3 and flags about 500 calls, nearly all
+# of them product API calls made without a token, exactly as a consumer makes them. Threading the
+# test token through them would change what those calls exercise, and buys nothing here: no test
+# sets a [Fact(Timeout)], and CI bounds a stuck test with --blame-hang-timeout and
+# TestSessionTimeout, which end the process rather than cancel a token. A test that needs a bound
+# passes its own token (TestBudget.Compile).
+dotnet_diagnostic.xUnit1051.severity = none

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ShadowDusk.Tests.Shared;
 using Xunit;
@@ -20,7 +21,8 @@ namespace ShadowDusk.HLSL.Tests.Vkd3d;
 /// </summary>
 public sealed class Vkd3dFactAttribute : FactAttribute
 {
-    public Vkd3dFactAttribute(bool requiresD3DReflect = false)
+    public Vkd3dFactAttribute(bool requiresD3DReflect = false, [CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         // SHADOWDUSK_REQUIRE_VKD3D set (CI) + native missing => do NOT skip: the test
         // runs and fails loudly at the native boundary (SD0211) — a restore-infrastructure

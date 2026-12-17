@@ -1,12 +1,12 @@
 #nullable enable
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Shouldly;
 using ShadowDusk.HLSL.Dxc;
 using ShadowDusk.Integration.Tests.Dxc;
 using ShadowDusk.Integration.Tests.Tests;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Cli;
 
@@ -405,7 +405,8 @@ public sealed class CliDxcNativeLayoutCollection
 /// </summary>
 public sealed class ForeignDxcBuildFactAttribute : FactAttribute
 {
-    public ForeignDxcBuildFactAttribute()
+    public ForeignDxcBuildFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (OperatingSystem.IsMacOS() || (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()))
         {
@@ -428,7 +429,8 @@ public sealed class ForeignDxcBuildFactAttribute : FactAttribute
 /// <summary>A <see cref="DxcFactAttribute"/> that runs on Windows only.</summary>
 public sealed class WindowsDxcFactAttribute : FactAttribute
 {
-    public WindowsDxcFactAttribute()
+    public WindowsDxcFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsWindows())
         {
