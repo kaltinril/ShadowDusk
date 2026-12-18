@@ -630,6 +630,7 @@ jobs:
           unzip -l "$pkg" | grep -q 'vkd3d-shader.js' || \
             (echo "::error::ShadowDusk.Wasm .nupkg does not contain vkd3d-shader.js (the module loader) — browser DirectX/FNA would fail SD1902 for every consumer" && exit 1)
           echo "ShadowDusk.Wasm packs with dxcompiler.wasm + vkd3d-shader.{js,wasm} bundled — OK"
+          bash tools/verify-wasm-nupkg-tfm.sh "$pkg"
 
       - name: Upload Wasm package
         uses: actions/upload-artifact@v7

@@ -107,17 +107,25 @@ transitively **and** the native DXC + SPIRV-Cross + vkd3d-shader WASM modules (a
 static web assets). You do **not** add anything to `wwwroot`, and you do **not** call
 `JSHost.ImportAsync` — the library self-registers its modules on the first compile.
 
-The compiler types are marked `[SupportedOSPlatform("browser")]`. A `-browser` TFM tells the
-analyzer the app only runs in a browser; on plain `net8.0`, create and call `WasmShaderCompiler`
-inside `if (OperatingSystem.IsBrowser())` (or add `[assembly: SupportedOSPlatform("browser")]`),
-or the build reports CA1416.
+The compiler types are marked `[SupportedOSPlatform("browser")]`, so an app on plain `net8.0`
+gets a CA1416 warning for each use (a build error if warnings are errors). An app only runs in
+the browser, so tell the analyzer once: add this line to any source file, or target
+`net8.0-browser` instead.
+
+```csharp
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]
+```
+
+A library that also runs off-browser (shared game code, for example) should instead create and
+call `WasmShaderCompiler` inside `if (OperatingSystem.IsBrowser())`.
 
 ---
 
 ## 5. Compile a shader and render it
 
 The API is `IShaderCompiler.CompileAsync(hlsl, options) → Result<CompiledShader, ShaderError[]>`.
-In your KNI `Game` (or a Blazor component that holds one):
+In your KNI `Game` (or a Blazor component that holds one). The field initializer below can't sit
+inside an `IsBrowser()` check, so on plain `net8.0` it relies on the assembly attribute from §4:
 
 ```csharp
 using ShadowDusk.Core;     // CompilerOptions, PlatformTarget, Result, CompiledShader, ShaderError
