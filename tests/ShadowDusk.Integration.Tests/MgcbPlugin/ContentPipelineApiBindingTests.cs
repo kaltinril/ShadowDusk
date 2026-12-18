@@ -158,8 +158,14 @@ public sealed class ContentPipelineApiBindingTests
 
         public Assembly Pipeline { get; }
 
+        // MonoGame.Framework is the test process's own copy (the 3.8.2.1105 floor), whatever version
+        // a newer pipeline asks for: only the pipeline is checked per release (see otherMonoGame
+        // above). It is handed out explicitly because the runtime's default binder refuses a lower
+        // version than the reference names; the VSTest host's resolver used to hand it out anyway.
         protected override Assembly? Load(AssemblyName assemblyName) =>
-            assemblyName.Name == Pipeline?.GetName().Name ? Pipeline : null;
+            assemblyName.Name == Pipeline?.GetName().Name ? Pipeline
+            : assemblyName.Name == "MonoGame.Framework" ? Default.LoadFromAssemblyName(new AssemblyName("MonoGame.Framework"))
+            : null;
 
         public void Dispose() => Unload();
     }

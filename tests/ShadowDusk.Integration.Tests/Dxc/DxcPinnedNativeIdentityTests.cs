@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using Shouldly;
 using ShadowDusk.HLSL.Dxc;
 using ShadowDusk.Integration.Tests.Tests;
@@ -108,7 +109,8 @@ public sealed class DxcPinnedNativeIdentityTests
 /// </summary>
 public sealed class RestoredMacDxcTheoryAttribute : TheoryAttribute
 {
-    public RestoredMacDxcTheoryAttribute()
+    public RestoredMacDxcTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         bool restored = new[] { "osx-x64", "osx-arm64" }.All(rid =>
             File.Exists(Path.Combine(AppContext.BaseDirectory, rid, "libdxcompiler.dylib")));
@@ -130,7 +132,8 @@ public sealed class RestoredMacDxcTheoryAttribute : TheoryAttribute
 /// </summary>
 public sealed class RestoredAndroidDxcTheoryAttribute : TheoryAttribute
 {
-    public RestoredAndroidDxcTheoryAttribute()
+    public RestoredAndroidDxcTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         bool restored = new[] { "android-arm64", "android-x64" }.All(rid => File.Exists(PathFor(rid)));
 

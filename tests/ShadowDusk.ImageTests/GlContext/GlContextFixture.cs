@@ -142,7 +142,7 @@ public sealed class GlContextFixture : IAsyncLifetime
     /// </summary>
     public bool IsOwnerThreadAlive => _ownerThread?.IsAlive ?? false;
 
-    public Task InitializeAsync()
+    public ValueTask InitializeAsync()
     {
         // This GL render proxy is N/A on macOS BY PLATFORM DESIGN — it is a deliberate
         // decision, not a temporary workaround, and the coverage is not lost (the proxy
@@ -166,7 +166,7 @@ public sealed class GlContextFixture : IAsyncLifetime
                 "GL render proxy is N/A on macOS (Apple deprecated OpenGL; native GL "
                 + "caps Compatibility at 2.1, and GLFW cannot exit cleanly on macOS). "
                 + "This proxy is covered on Linux + Windows.");
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
         // Issue #345: the window and context are created (and later destroyed) on a
@@ -182,7 +182,7 @@ public sealed class GlContextFixture : IAsyncLifetime
             Name         = "ShadowDusk.ImageTests GL owner",
         };
         _ownerThread.Start();
-        return CompleteInitializationAsync(ready.Task);
+        return new ValueTask(CompleteInitializationAsync(ready.Task));
     }
 
     private async Task CompleteInitializationAsync(Task ready)
@@ -458,7 +458,7 @@ public sealed class GlContextFixture : IAsyncLifetime
     public string SoftSkipLine =>
         $"SOFT-SKIP (rendered 0 — PASS without rendering): {SkipReason}";
 
-    public Task DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         _shutdown.Set();
 
@@ -473,7 +473,7 @@ public sealed class GlContextFixture : IAsyncLifetime
         }
 
         _gate?.Dispose();
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>

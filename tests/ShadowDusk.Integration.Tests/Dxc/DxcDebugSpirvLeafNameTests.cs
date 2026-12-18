@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -10,7 +11,6 @@ using ShadowDusk.Core;
 using ShadowDusk.HLSL.Dxc;
 using ShadowDusk.Integration.Tests.Cli;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
 
@@ -492,7 +492,8 @@ public sealed class DxcDebugSpirvLeafNameTests
 /// </summary>
 public sealed class UnixDxcFactAttribute : FactAttribute
 {
-    public UnixDxcFactAttribute()
+    public UnixDxcFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         {

@@ -2,6 +2,7 @@
 
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Shouldly;
 using Xunit;
@@ -201,7 +202,8 @@ public sealed class VerifySlangNupkgScriptTests : IDisposable
 /// <summary>An xUnit fact that skips on a host with no usable bash.</summary>
 public sealed class BashFactAttribute : FactAttribute
 {
-    public BashFactAttribute()
+    public BashFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (VerifySlangNupkgScriptTests.FindBash() is null)
             Skip = "bash is not available on this host";
@@ -211,7 +213,8 @@ public sealed class BashFactAttribute : FactAttribute
 /// <summary>An xUnit theory that skips on a host with no usable bash.</summary>
 public sealed class BashTheoryAttribute : TheoryAttribute
 {
-    public BashTheoryAttribute()
+    public BashTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (VerifySlangNupkgScriptTests.FindBash() is null)
             Skip = "bash is not available on this host";

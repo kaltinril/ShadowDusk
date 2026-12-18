@@ -57,7 +57,7 @@ public sealed class CliBinaryFixture : IAsyncLifetime
         ExecutablePath = Path.Combine(_publishedTempDir, exeName);
     }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         if (_publishedTempDir is null)
             return; // We reused build output: nothing to publish.
@@ -68,10 +68,10 @@ public sealed class CliBinaryFixture : IAsyncLifetime
             throw new FileNotFoundException($"Published CLI binary not found at '{ExecutablePath}'.");
     }
 
-    public Task DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         if (_publishedTempDir is null)
-            return Task.CompletedTask; // We reused build output — nothing to clean.
+            return ValueTask.CompletedTask; // We reused build output — nothing to clean.
 
         try
         {
@@ -83,7 +83,7 @@ public sealed class CliBinaryFixture : IAsyncLifetime
             // Best-effort cleanup — do not rethrow from Dispose.
         }
 
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>

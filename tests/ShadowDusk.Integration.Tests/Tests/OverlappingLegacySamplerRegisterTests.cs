@@ -46,10 +46,10 @@ public sealed class OverlappingLegacySamplerRegisterTests
           "return tex2D(A, uv) * tex2D(B, uv);", 0, "one texture" },
     };
 
-    public static IEnumerable<object[]> RefusedOnEveryTarget() =>
-        from object[] shape in RefusedShapes()
-        from object[] target in Targets()
-        select shape.Append(target[0]).ToArray();
+    public static IEnumerable<object?[]> RefusedOnEveryTarget() =>
+        from ITheoryDataRow shape in RefusedShapes()
+        from ITheoryDataRow target in Targets()
+        select shape.GetData().Append(target.GetData()[0]).ToArray();
 
     [Theory]
     [MemberData(nameof(RefusedOnEveryTarget))]

@@ -6,7 +6,6 @@ using Shouldly;
 using ShadowDusk.Compiler;
 using ShadowDusk.Core;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
 

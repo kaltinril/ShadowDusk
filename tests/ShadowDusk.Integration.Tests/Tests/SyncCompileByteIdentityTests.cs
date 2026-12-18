@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using Shouldly;
 using ShadowDusk.Compiler;
 using ShadowDusk.Core;
@@ -219,7 +220,8 @@ public sealed class SyncCompileByteIdentityTests
 /// </summary>
 public sealed class WindowsFactAttribute : FactAttribute
 {
-    public WindowsFactAttribute()
+    public WindowsFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsWindows())
             Skip = "DXBC oracle backend requires Windows (d3dcompiler_47.dll).";

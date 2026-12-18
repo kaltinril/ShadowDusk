@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Shouldly;
@@ -115,7 +116,8 @@ public sealed class VorticeDxcPinTests
 /// </summary>
 public sealed class RestoredAndroidDxcFactAttribute : FactAttribute
 {
-    public RestoredAndroidDxcFactAttribute()
+    public RestoredAndroidDxcFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         bool restored = File.Exists(Path.Combine(AppContext.BaseDirectory, "android-arm64", "libdxcompiler.so"));
         if (ShadowDusk.Tests.Shared.NativeRequirement.ShouldSkip(

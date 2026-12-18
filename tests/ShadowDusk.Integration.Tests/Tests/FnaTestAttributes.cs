@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ShadowDusk.Tests.Shared;
 using Xunit;
@@ -90,7 +91,8 @@ internal static class FnaTestGate
 /// </summary>
 public sealed class FnaFactAttribute : FactAttribute
 {
-    public FnaFactAttribute()
+    public FnaFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (NativeRequirement.ShouldSkip(
                 FnaTestGate.Vkd3dAvailable,
@@ -106,7 +108,8 @@ public sealed class FnaFactAttribute : FactAttribute
 /// </summary>
 public sealed class FnaTheoryAttribute : TheoryAttribute
 {
-    public FnaTheoryAttribute()
+    public FnaTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (NativeRequirement.ShouldSkip(
                 FnaTestGate.Vkd3dAvailable,

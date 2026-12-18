@@ -55,9 +55,13 @@ run_bounded() {
 
 # Every pid whose command line names a test host or one of the test assemblies (the probe
 # children re-run the test assembly under `dotnet exec`, so they are included on purpose).
+# xunit.v3: the tests run in the test assembly's own app host (`.../ShadowDusk.Integration.Tests
+# @@ <response file>`), a child of testhost, and testhost itself only relays. That process is the
+# one a stall leaves frozen, and its command line names no `.dll`, hence the third pattern.
 find_hosts() {
   {
     pgrep -f 'testhost' 2>/dev/null
+    pgrep -f '/ShadowDusk\.[A-Za-z.]*Tests( |$)' 2>/dev/null
     pgrep -f 'ShadowDusk\.Integration\.Tests\.dll' 2>/dev/null
     pgrep -f 'ShadowDusk\.Slang\.Tests\.dll' 2>/dev/null
     pgrep -f 'ShadowDusk\.[A-Za-z]*\.Tests\.dll' 2>/dev/null

@@ -8,7 +8,6 @@ using ShadowDusk.HLSL.Dxc;
 using ShadowDusk.HLSL.Lexer;
 using ShadowDusk.HLSL.Preprocessing;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests;
 

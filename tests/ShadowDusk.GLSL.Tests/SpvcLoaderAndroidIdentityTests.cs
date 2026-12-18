@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using Shouldly;
 using ShadowDusk.Core;
 using ShadowDusk.GLSL.Interop;
@@ -121,7 +122,8 @@ public sealed class SpvcLoaderAndroidIdentityTests
 /// </summary>
 public sealed class RestoredX64SpvcFactAttribute : FactAttribute
 {
-    public RestoredX64SpvcFactAttribute()
+    public RestoredX64SpvcFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         string? required = Environment.GetEnvironmentVariable("SHADOWDUSK_REQUIRE_DXC");
         bool isRequired = !string.IsNullOrWhiteSpace(required) && required.Trim() != "0" &&
