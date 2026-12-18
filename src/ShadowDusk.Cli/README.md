@@ -20,7 +20,7 @@ ShadowDuskCLI <input.fx> <output.fxb>  /Profile:FNA
 
 Flags mirror `mgfxc` (`/Profile`, `/Debug`, `/I`, `/Defines`, `/DxbcBackend`, `--mgfx-version`), plus `--target-runtime` to pick the backend + format together by name. Run `ShadowDuskCLI --help` for the full list.
 
-> `/Profile:DirectX_12` output is signed on every host: `dxil.dll` signs on Windows, and the CLI writes the identical container hash itself elsewhere (the old `SD0214` unsigned-DXIL warning is retired).
+> `/Profile:DirectX_12` output is signed on every host: the pinned DXC (v1.9.2607) signs it with its internal validator, and a managed fallback writes the same retail hash if a container ever comes back unsigned (the old `SD0214` unsigned-DXIL warning is retired).
 
 ### Direct `.xnb` output
 

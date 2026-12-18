@@ -156,10 +156,19 @@ jobs:
           done
 
       # The SDK packages the app's TFM needs (platform 35, build tools) that the image may lack.
+      # Retried: its downloads (the aka.ms manifest feed, SDK archives) time out or truncate now
+      # and then, which once failed a release run.
       - name: Install Android SDK dependencies
         run: |
-          dotnet build validation/AndroidGl/AndroidGl.csproj -t:InstallAndroidDependencies \
-            -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSdkLicenses=True
+          for attempt in 1 2 3; do
+            if dotnet build validation/AndroidGl/AndroidGl.csproj -t:InstallAndroidDependencies \
+                -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSdkLicenses=True; then
+              exit 0
+            fi
+            echo "::warning::InstallAndroidDependencies failed (attempt $attempt of 3)"
+            sleep 30
+          done
+          exit 1
 
       # Build once before the emulator boots, so the five scenario builds are incremental and
       # a compile error fails here with a clear log, not inside the emulator step.

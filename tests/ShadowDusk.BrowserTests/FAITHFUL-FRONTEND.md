@@ -1,5 +1,7 @@
 # Phase 23 M2 + M3 — Faithful DXC→WASM frontend, wired and render-proven
 
+> Historical (Phase 23). Since PR #542 `ShadowDusk.Wasm` targets plain `net8.0` (`lib/net8.0/`).
+
 This documents the **faithful in-browser HLSL→SPIR-V frontend** (Phase 23, Option A:
 the pinned desktop DXC compiled to WebAssembly) being wired into the product path
 (M2) and proven to render in a real headless KNI WebGL browser (M3). The Slang shim

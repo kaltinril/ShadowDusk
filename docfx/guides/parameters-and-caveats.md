@@ -73,7 +73,7 @@ A small family of advanced **OpenGL-target** texture intrinsics — **3D-texture
 
 ## DirectX 12 compiles on every host
 
-DXC's signing step uses `dxil.dll`, which exists only on Windows. On Linux and macOS, ShadowDusk writes the same DXIL container hash in managed code, so DirectX 12 output is signed on every host (the retired `SD0214` warned about the old unsigned output). See [DirectX 12](../backends/directx12.md).
+DirectX 12 output is signed on every host: the pinned DXC (v1.9.2607) signs with its internal validator, and ShadowDusk writes the same DXIL container hash in managed code if a container ever comes back unsigned (the retired `SD0214` warned about the old pin's unsigned output off Windows). See [DirectX 12](../backends/directx12.md).
 
 ## Vertex-stage texture fetch is rejected on the OpenGL target
 

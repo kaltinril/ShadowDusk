@@ -288,11 +288,11 @@ public sealed class DxcShaderCompiler : IDxcShaderCompiler, IDisposable
             IReadOnlyList<ShaderError> warnings = DxcDiagnosticReformatter.ReformatAsWarnings(
                 errorText, request.SourceFileName);
 
-            // DXIL signing (issue #478, formerly warned SD0214): dxil.dll signs on Windows only, so a
-            // DirectX12 compile elsewhere comes back with an all-zero container hash, which retail
-            // D3D12 rejects at pipeline-state creation. Write the same hash dxil.dll would, in
-            // managed code, on every host. A container dxil.dll already signed (non-zero hash) is
-            // left alone, so the Windows output is unchanged.
+            // DXIL signing (issue #478, formerly warned SD0214): the pinned v1.9.2607 DXC signs with its
+            // internal validator on every host. Through v1.7.2212 only dxil.dll signed (Windows only),
+            // and an all-zero container hash is rejected by retail D3D12 at pipeline-state creation,
+            // so a zero hash is still filled with the same retail hash, in managed code. A container
+            // that is already signed (non-zero hash) is left alone.
             if (request.Platform == PlatformTarget.DirectX12 && kind == BlobKind.Dxil
                 && DxilContainerHash.SignInPlace(bytes))
             {

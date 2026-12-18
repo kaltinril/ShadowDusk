@@ -204,8 +204,8 @@ public sealed class DirectX12EffectCompilerTests
     [Fact]
     public async Task Compile_SignsTheDxilOnEveryHost_AndNoLongerWarnsSd0214()
     {
-        // Issue #478: the container hash is written on every host (dxil.dll on Windows, the managed
-        // retail hash elsewhere), so the same assertion holds on every CI lane. A zero hash is what
+        // Issue #478: the container hash is written on every host (the pinned DXC's internal validator,
+        // with the managed retail hash as fallback), so the same assertion holds on every CI lane. A zero hash is what
         // retail D3D12 rejects at pipeline-state creation.
         using var cts = new CancellationTokenSource(TestBudget.Compile);
 

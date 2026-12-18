@@ -401,7 +401,7 @@ Phase 67 §4's remaining list, unchanged in substance:
   FNA arm in `browser-slang-gate.mjs`; the module's memory footprint recorded.
 - [ ] **Prove it on the requester's input** (project rule): XnaFiddle-shaped use, a KNI Blazor WASM
   page compiling full Slang live from the package, on @vchelaru's own example shaders where available.
-- [ ] Package count "ten" → "eleven" everywhere it is stated (CLAUDE.md, project_facts.md, README,
+- [ ] Package count "eleven" → "twelve" everywhere it is stated (CLAUDE.md, project_facts.md, README,
   docfx, RELEASING.md, the `/release` skill).
 
 ### Area F: compile latency and the #337 re-measure (measure, do not decide)

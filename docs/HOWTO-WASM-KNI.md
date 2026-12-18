@@ -209,7 +209,7 @@ That's the whole integration. The full working version is
 | `new Effect(...)` throws on load | You're not on KNI (MonoGame proper has no v10 WebGL reader), or the `.mgfx` is for the wrong target. Use KNI + `PlatformTarget.OpenGL`. |
 | First compile hangs/slow | That's the one-time ~19 MB `dxcompiler.wasm` download. Show a loading state; enable server compression. |
 | Effect renders wrong only in the browser | Check sampler-slot state for multi-texture shaders (§5 note); compare against the desktop render of the *same* bytes. |
-| `CA1416: 'WasmShaderCompiler' is only supported on: 'browser'` | The app targets plain `net8.0`, so the analyzer cannot tell it only runs in a browser. Call it inside `if (OperatingSystem.IsBrowser())`, or target `net8.0-browser`. |
+| `CA1416: 'WasmShaderCompiler' is only supported on: 'browser'` | The app targets plain `net8.0`, so the analyzer cannot tell it only runs in a browser. Add `[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]` once, target `net8.0-browser`, or (shared code) call it inside `if (OperatingSystem.IsBrowser())`. |
 
 ---
 

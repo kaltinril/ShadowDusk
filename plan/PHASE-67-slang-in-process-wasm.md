@@ -213,7 +213,7 @@ entry point), which the single-threaded browser gets for free.
 
 **Remaining (registered in `docs/validation-matrix.md` §7 and `plan/plan.md`):**
 
-- [ ] **Ship `ShadowDusk.Slang.Wasm` as the eleventh package** (now [Phase 68](PHASE-68-slang-in-process-everywhere.md) Area E). A dispatch workflow that builds
+- [ ] **Ship `ShadowDusk.Slang.Wasm` as the twelfth package** (now [Phase 68](PHASE-68-slang-in-process-everywhere.md) Area E). A dispatch workflow that builds
   `shadowdusk-slangc.{js,wasm}` from the recipe; attach the artifact by hand to a fixed
   `native-slangc-wasm-2026.14.1` release tag (the `native-vkd3d-wasm-*` model, never republished);
   pin both hashes in `tools/restore.{ps1,sh}`; a `VerifySlangcWasmPresent` pack guard;
