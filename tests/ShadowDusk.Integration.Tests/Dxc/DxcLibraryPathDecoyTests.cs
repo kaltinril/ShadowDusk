@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using Shouldly;
@@ -8,7 +9,6 @@ using ShadowDusk.Compiler;
 using ShadowDusk.Core;
 using ShadowDusk.HLSL.Dxc;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
 
@@ -459,7 +459,8 @@ public sealed class DxcLibraryPathDecoyTests
 /// </summary>
 public sealed class UnixDxcTheoryAttribute : TheoryAttribute
 {
-    public UnixDxcTheoryAttribute()
+    public UnixDxcTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         {
@@ -481,7 +482,8 @@ public sealed class UnixDxcTheoryAttribute : TheoryAttribute
 /// </summary>
 public sealed class MacDxcTheoryAttribute : TheoryAttribute
 {
-    public MacDxcTheoryAttribute()
+    public MacDxcTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsMacOS())
         {

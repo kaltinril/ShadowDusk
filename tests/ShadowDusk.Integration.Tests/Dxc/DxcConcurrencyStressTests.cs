@@ -1,11 +1,11 @@
 #nullable enable
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Shouldly;
 using ShadowDusk.Core;
 using ShadowDusk.HLSL.Dxc;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
 
@@ -318,7 +318,8 @@ public sealed class DxcConcurrencyStressTests
 /// </summary>
 public sealed class UnixSignalFactAttribute : FactAttribute
 {
-    public UnixSignalFactAttribute()
+    public UnixSignalFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!SignalHandlerOwnership.IsSupported)
             Skip = "LLVM's Unix signal handlers only exist in DXC's macOS/Linux builds.";

@@ -2,6 +2,7 @@
 
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Shouldly;
@@ -143,7 +144,8 @@ public sealed class NativeCompileStackTests
 /// <summary>A fact that runs on Windows and is reported as skipped (never as passed) elsewhere.</summary>
 public sealed class WindowsFactAttribute : FactAttribute
 {
-    public WindowsFactAttribute()
+    public WindowsFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsWindows())
             Skip = "Reads the thread's stack limits through kernel32.";
