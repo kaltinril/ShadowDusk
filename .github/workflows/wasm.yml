@@ -11,7 +11,7 @@
 #
 # Three jobs:
 #   wasm-build        — wasm-tools workload (emscripten 3.1.34 pin), build/publish the
-#                       net8.0-browser ShadowDusk.Wasm + ShaderFiddle.Web sample, and
+#                       ShadowDusk.Wasm + net8.0-browser ShaderFiddle.Web sample, and
 #                       pack ShadowDusk.Wasm (the 6th NuGet package). Unconditional: the
 #                       DXC->WASM module is committed (see below), so its absence is a
 #                       repo regression and fails the job (matching release.yml).
@@ -180,6 +180,14 @@ jobs:
           -c Release -o nupkg --no-restore
           /p:Version=$(grep -oP '<Version>\K[^<]+' Directory.Build.props | head -n1)
           /p:IncludeSymbols=true /p:SymbolPackageFormat=snupkg
+
+      # ShaderFiddle.Web targets net8.0-browser, so only this check notices a pack that
+      # plain-net8.0 consumers (Gum, KNI BlazorGL) can no longer restore.
+      - name: Verify ShadowDusk.Wasm package targets plain net8.0
+        if: steps.dxcwasm.outputs.present == 'true'
+        run: |
+          pkg=$(find nupkg -maxdepth 1 -name 'ShadowDusk.Wasm.*.nupkg' ! -name '*.snupkg' | head -1)
+          bash tools/verify-wasm-nupkg-tfm.sh "$pkg"
 
       # Uploaded for the Release workflow's nuget-push to glob alongside the desktop set.
       - name: Upload Wasm package

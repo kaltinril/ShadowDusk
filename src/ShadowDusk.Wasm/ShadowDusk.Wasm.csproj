@@ -3,11 +3,16 @@
   wwwroot/ are treated as Blazor STATIC WEB ASSETS. When this project is packed the
   assets ship inside the .nupkg under staticwebassets/ and a consuming Blazor/KNI
   app serves them transitively at `_content/ShadowDusk.Wasm/…` with ZERO wiring on
-  the consumer's part. The TFM stays net8.0-browser for the [JSImport] backends.
+  the consumer's part.
+
+  Plain net8.0, not net8.0-browser, so a KNI web game on plain net8.0 can reference it
+  (a net8.0-browser package gives such a project NU1201). [JSImport] and its source
+  generator ship in the shared framework for every net8.0 TFM; the browser-only types
+  carry [SupportedOSPlatform("browser")] instead.
 -->
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <TargetFramework>net8.0-browser</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <AssemblyName>ShadowDusk.Wasm</AssemblyName>
     <RootNamespace>ShadowDusk.Wasm</RootNamespace>
     <Nullable>enable</Nullable>
@@ -20,7 +25,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageTags>monogame kni hlsl shader compiler mgfx wasm blazor browser webassembly</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Description>In-browser (WebAssembly / Blazor net8.0-browser) HLSL Effect compiler for MonoGame, KNI, and FNA. Add the package to a net8.0-browser app, call WasmShaderCompiler.CompileAsync, and feed the .mgfx bytes to new Effect(gd, bytes) — the native DXC + SPIRV-Cross + vkd3d-shader WASM modules ride inside the package as Blazor static web assets (served at _content/ShadowDusk.Wasm/) and self-register; the consumer wires NOTHING. Uses the faithful pinned DXC -&gt; SPIR-V -&gt; SPIRV-Cross -&gt; GLSL pipeline (OpenGL/WebGL) and the pinned vkd3d-shader -&gt; DXBC / D3D9 pipeline (DirectX .mgfx and FNA .fxb as in-browser export targets), byte-identical to the desktop CLI output.</Description>
+    <Description>In-browser (WebAssembly / Blazor) HLSL Effect compiler for MonoGame, KNI, and FNA. Add the package to a Blazor WebAssembly or KNI web app (net8.0 or net8.0-browser and later), call WasmShaderCompiler.CompileAsync, and feed the .mgfx bytes to new Effect(gd, bytes) — the native DXC + SPIRV-Cross + vkd3d-shader WASM modules ride inside the package as Blazor static web assets (served at _content/ShadowDusk.Wasm/) and self-register; the consumer wires NOTHING. Uses the faithful pinned DXC -&gt; SPIR-V -&gt; SPIRV-Cross -&gt; GLSL pipeline (OpenGL/WebGL) and the pinned vkd3d-shader -&gt; DXBC / D3D9 pipeline (DirectX .mgfx and FNA .fxb as in-browser export targets), byte-identical to the desktop CLI output.</Description>
   </PropertyGroup>
 
   <ItemGroup>

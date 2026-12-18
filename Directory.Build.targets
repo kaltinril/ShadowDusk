@@ -1,15 +1,15 @@
 <Project>
   <!--
-    Issue #273: keep desktop and Android natives out of browser (net8.0-browser / browser-wasm)
-    build and publish output.
+    Issue #273: keep desktop and Android natives out of browser-app (TargetPlatformIdentifier
+    browser / RID browser-wasm) build and publish output.
 
     ShadowDusk.HLSL and ShadowDusk.GLSL copy their restored natives (tools/vkd3d, tools/dxc,
     tools/spirv-cross; vkd3d .dll/.so/.dylib, DXC .dylib/.so, android-arm64 SPIRV-Cross .so)
     to build output with CopyToOutputDirectory, which repo/dev runs rely on (the loaders'
     base-directory probes). A None item with CopyToOutputDirectory flows into EVERY referencing
     project's output, and the referenced project cannot tell who is referencing it, so a
-    browser project that reaches them through ProjectReference (ShadowDusk.Wasm,
-    ShadowDusk.Slang.Wasm, the ShaderFiddle.Web sample) carried ~130 MB of natives no browser
+    browser app that reaches them through ProjectReference (the ShaderFiddle.Web sample, via
+    ShadowDusk.Wasm and ShadowDusk.Slang.Wasm) carried ~130 MB of natives no browser
     can load into its publish root. The filter therefore sits on the consuming side: in a
     browser project only, drop every copy item whose source is under this repo's tools/
     directory, or in the MonoGame.Tool.Dxc package (the Linux and macOS DXC, which ShadowDusk.HLSL

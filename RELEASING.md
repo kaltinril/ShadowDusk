@@ -17,7 +17,7 @@ to nuget.org, and attaches self-contained CLI binaries for each RID to a GitHub 
 | `ShadowDusk.Slang` | Optional real-slangc Slang front-end (Phase 66). Depends on `ShadowDusk.Compiler`; carries slangc for win-x64, linux-x64, osx-x64, osx-arm64 under `runtimes/<rid>/native/` (~53 MB nupkg), gated by `release.yml`. |
 | `ShadowDusk.Compiler` | The consumer-facing product library (`EffectCompiler : IShaderCompiler`) |
 | `ShadowDusk.Cli` | The `ShadowDuskCLI` `dotnet tool` |
-| `ShadowDusk.Wasm` | The `net8.0-browser` in-browser compiler |
+| `ShadowDusk.Wasm` | The in-browser (Blazor WebAssembly / KNI web) compiler |
 | `ShadowDusk.ContentPipeline` | The same importer/processor as a normal `lib/net8.0` library for MonoGame 3.8.5's Content Builder project (Phase 63). Declares a REAL `MonoGame.Framework.Content.Pipeline >= 3.8.2.1105` dependency plus `ShadowDusk.Compiler` (so the natives flow); packed in the main desktop loop with symbols. |
 | `ShadowDusk.MgcbPlugin` | The MGCB content-processor plugin (Phase 29). **Tools-only** — everything lives under `tools/net8.0/any/`, there is no `lib/`, and it is packed in its own step **without** `-p:IncludeSymbols` (a package with no build output cannot produce a `.snupkg`; `NU5017`). |
 

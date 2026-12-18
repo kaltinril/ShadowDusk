@@ -1,6 +1,6 @@
 # ShadowDusk.Wasm
 
-**In-browser HLSL shader compiler for MonoGame / KNI / FNA**, for **Blazor WebAssembly** (`net8.0-browser`) apps. Compile `.fx` shaders to MonoGame/KNI `.mgfx` bytes — or DirectX `.mgfx` / FNA `.fxb` for download — **at runtime, in the browser**: no server round-trip, no `fxc.exe`, no `mgfxc`, no native install.
+**In-browser HLSL shader compiler for MonoGame / KNI / FNA**, for **Blazor WebAssembly** apps (`net8.0` or `net8.0-browser` and later). Compile `.fx` shaders to MonoGame/KNI `.mgfx` bytes — or DirectX `.mgfx` / FNA `.fxb` for download — **at runtime, in the browser**: no server round-trip, no `fxc.exe`, no `mgfxc`, no native install.
 
 It runs the same faithful pipeline as the desktop compiler (pinned **DXC → SPIR-V → SPIRV-Cross → GLSL** for OpenGL/WebGL; pinned **vkd3d-shader → DXBC / D3D9 bytecode** for DirectX/FNA), so the in-browser output is **byte-identical** to the desktop/CLI output. The DXC + SPIRV-Cross + vkd3d-shader WebAssembly modules ride **inside this package** as Blazor static web assets and self-register — **you wire nothing.**
 
@@ -50,7 +50,7 @@ The same `CompileAsync` also accepts `PlatformTarget.DirectX` (DX11 SM5 DXBC `.m
 
 ## Notes
 
-- **Target framework:** `net8.0-browser` (Blazor WebAssembly / KNI web).
+- **Target framework:** the package targets plain `net8.0`, so a Blazor WebAssembly / KNI web app on `net8.0`, `net8.0-browser` or `net10.0-browser` can reference it. The compiler types are `[SupportedOSPlatform("browser")]`, so a plain `net8.0` app gets a CA1416 warning for each use (an error if warnings are errors). In an app, add `[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]` once, or target `net8.0-browser`. A library that also runs off-browser should call them inside `if (OperatingSystem.IsBrowser())` instead.
 - **Self-contained:** the WASM native modules are inside the package; first use downloads them with your app's `_framework`/`_content` assets.
 - **Lazy, per-target download:** each module is fetched by the first compile that needs it — `dxcompiler.wasm` (~19 MB raw, ~6 MB compressed) for OpenGL/WebGL, `vkd3d-shader.wasm` (~1.3 MB raw, ~0.4 MB compressed) for DirectX/FNA. Serve with HTTP compression.
 - **KNI HiDef / WebGL2:** a single `.mgfx` loads in both KNI Reach (WebGL1) and HiDef (WebGL2 / GLSL ES 3.00) — no flag, no separate build.

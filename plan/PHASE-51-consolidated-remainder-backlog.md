@@ -537,9 +537,9 @@ nothing is urgent. Two items nonetheless have a clock on them:
    and all test projects now multi-target `net8.0;net10.0`, suite green on both (4762 tests),
    output byte-identical. Multi-targeting rather than a bump, because a `net10.0`-only package
    cannot be referenced from the `net8.0` projects most MonoGame/KNI games are. Remaining tail
-   (small, not urgent): `ShadowDusk.Wasm` is still `net8.0-browser` only — adding
-   `net10.0-browser` needs the .NET 10 wasm workload; `ShadowDusk.Cli` stays net8.0 as a dotnet
-   tool (rolls forward onto newer runtimes).
+   (small, not urgent): `ShadowDusk.Cli` stays net8.0 as a dotnet tool (rolls forward onto newer
+   runtimes). `ShadowDusk.Wasm` targets plain `net8.0`, which `net8.0`, `net8.0-browser` and
+   `net10.0-browser` apps all reference.
 2. ~~**vkd3d-shader is pinned at 1.17; upstream is at 2.0.**~~ ➡️ **PROMOTED 2026-07-28 to its own
    scoped phase: [Phase 56](PHASE-56-vkd3d-shader-2.0-upgrade.md).** The compatibility research is
    done and lives there (short version: "2.0" is a project-version bump, **not** an ABI break — the
