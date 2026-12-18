@@ -52,6 +52,10 @@ history, not just SemVer's letter):
    since issue #145), `-SkipRestore`, `-NewerMonoGameOnly` (only the newer-MonoGame block), and
    `-SkipDesktopGL4LinkAbort` (only on an Intel-GL box, never the release run; MonoGame#9612, issue #488).
 
+   Keep the Windows session unlocked for the whole run: a locked console leaves MonoGame WindowsDX
+   with no graphics adapter (`NoSuitableGraphicsDeviceException`), so every WindowsDX driver fails
+   at device creation. That is the host, not a divergence: unlock and rerun before reading it.
+
    **`RELEASING.md` → Prerequisites item 5 is the authoritative description** of what these
    gates cover, which switches apply, and why CI cannot replace them — read it there rather
    than duplicating it here. This step is the procedure:
