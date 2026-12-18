@@ -37,7 +37,9 @@ ask which half they ran.
   so a box with only one SDK cannot build the solution at all. This is the single most
   common first-run failure.
 - **`dotnet tool restore`** — supplies the pinned `dotnet-mgcb`. The MGCB plugin gate and
-  the XNB `Content.Load` gate both need it. The script does this for you.
+  the XNB `Content.Load` gate both need it. The script does this for you. It also restores
+  the pinned `docfx`, which only runs on .NET 10+; if the newest SDK on the box is older,
+  the whole restore fails (`DotnetToolSettings.xml was not found`), `dotnet-mgcb` included.
 - **`python`** — only for the render gates' image comparisons. Irrelevant otherwise.
 - A **DX12-capable GPU** for the DX12 gates; `-SkipVulkan` on the gate script for a box
   with no Vulkan GPU.
