@@ -1,14 +1,16 @@
 # .github/workflows/docs.yml
 # Phase 26 — build the DocFX documentation site and deploy it to GitHub Pages.
 #
-# The site serves under the project-pages subpath https://kaltinril.github.io/ShadowDusk/,
-# so DocFX's root-relative asset/links are repointed by injecting <base href="/ShadowDusk/">
-# into every emitted *.html after the build.
+# The site serves under the project-pages subpath https://kaltinril.github.io/ShadowDusk/.
+# DocFX's modern template emits document-relative asset and page links, so the output is
+# deployed as-is, with no <base href> injected (see the NOTE after the build step).
 #
 # This workflow is self-contained and does NOT depend on the full cross-platform RID
 # matrix (ci.yml): it builds API metadata from the four plain net8.0 library projects
-# only, which restore from NuGet. The native-tool restore is best-effort / non-fatal —
-# the docs build does not need vkd3d or the WASM module.
+# only, which restore from NuGet. Missing OPTIONAL natives never fail the native-tool
+# restore (the docs build does not need vkd3d or the WASM module), but a genuine script
+# failure does. DocFX itself runs on .NET 10 or later (2.82.0 dropped its net8/net9
+# builds), so the .NET 10 SDK below is required, not just the library build's choice.
 name: Docs
 
 on:

@@ -7,7 +7,6 @@ using ShadowDusk.ImageTests.GlContext;
 using ShadowDusk.ImageTests.Rendering;
 using Silk.NET.OpenGL;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.ImageTests.Tests;
 

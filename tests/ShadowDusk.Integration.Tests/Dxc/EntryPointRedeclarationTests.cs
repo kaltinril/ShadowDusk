@@ -1,9 +1,9 @@
 #nullable enable
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Shouldly;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
 
@@ -371,7 +371,8 @@ public sealed class EntryPointRedeclarationTests
 /// </summary>
 internal sealed class WindowsOnlyFactAttribute : FactAttribute
 {
-    public WindowsOnlyFactAttribute()
+    public WindowsOnlyFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!OperatingSystem.IsWindows())
             Skip = "The raw-DXC entry-prototype crash is measured on Windows only.";

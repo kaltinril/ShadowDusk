@@ -46,8 +46,8 @@
          evidence bar is "Skia's own compiler accepts the emission and it renders right", and
          SKRuntimeEffect is how a test asks Skia. The Linux native package keeps the CI ubuntu
          lanes loading libSkiaSharp. -->
-    <PackageVersion Include="SkiaSharp"                                    Version="4.157.0" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies"  Version="4.157.0" />
+    <PackageVersion Include="SkiaSharp"                                    Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies"  Version="4.159.0" />
   </ItemGroup>
 
   <ItemGroup Label="MonoGame runtime validation (Phase 17 / Phase 18)">
@@ -145,7 +145,10 @@
     See project_facts.md and project_decisions.md for the full rationale.
   -->
   <ItemGroup Label="Test">
-    <PackageVersion Include="xunit"                        Version="2.9.3" />
+    <!-- mtp-off, not the plain xunit.v3: that one brings Microsoft.Testing.Platform, whose MSBuild
+         targets fail `dotnet test` in VSTest mode on every SDK from .NET 10 up. CI runs on VSTest
+         (the filter expressions, trx logger, blame-hang dumps, TestSessionTimeout, coverlet.collector). -->
+    <PackageVersion Include="xunit.v3.mtp-off"             Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio"    Version="4.0.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk"       Version="18.13.0" />
     <PackageVersion Include="Shouldly"                     Version="4.3.0" />

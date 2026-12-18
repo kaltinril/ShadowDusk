@@ -9,7 +9,6 @@ using ShadowDusk.HLSL.Ast;
 using ShadowDusk.HLSL.Dxc;
 using ShadowDusk.HLSL.Reflection;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Reflection;
 

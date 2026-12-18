@@ -8,7 +8,6 @@ using ShadowDusk.Core.Preprocessor;
 using ShadowDusk.ImageTests.GlContext;
 using ShadowDusk.ImageTests.Rendering;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.ImageTests.Tests;
 

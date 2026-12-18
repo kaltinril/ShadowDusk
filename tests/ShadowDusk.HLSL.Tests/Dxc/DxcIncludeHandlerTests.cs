@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 // (System.Runtime.InteropServices is used by the macOS gate below.)
@@ -87,7 +88,8 @@ public sealed class DxcIncludeHandlerTests
 /// </summary>
 public sealed class DxcSmokeFactAttribute : FactAttribute
 {
-    public DxcSmokeFactAttribute()
+    public DxcSmokeFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
             return;

@@ -1,12 +1,12 @@
 #nullable enable
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Shouldly;
 using ShadowDusk.Integration.Tests.Tests;
 using ShadowDusk.Tests.Shared;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Cli;
 
@@ -375,7 +375,8 @@ public sealed class CliNativeSearchPathHijackTest : IClassFixture<CliBinaryFixtu
 /// </summary>
 public sealed class PinnedNativesCliTheoryAttribute : TheoryAttribute
 {
-    public PinnedNativesCliTheoryAttribute()
+    public PinnedNativesCliTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (NativeRequirement.ShouldSkip(
                 FnaTestGate.Vkd3dAvailable, Environment.GetEnvironmentVariable(NativeRequirement.Vkd3dEnvVar)))
@@ -393,7 +394,8 @@ public sealed class PinnedNativesCliTheoryAttribute : TheoryAttribute
 /// <summary><see cref="PinnedNativesCliTheoryAttribute"/>, on macOS only (dyld's <c>DYLD_LIBRARY_PATH</c>).</summary>
 public sealed class MacPinnedNativesCliTheoryAttribute : TheoryAttribute
 {
-    public MacPinnedNativesCliTheoryAttribute()
+    public MacPinnedNativesCliTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         Skip = OperatingSystem.IsMacOS()
             ? new PinnedNativesCliTheoryAttribute().Skip
