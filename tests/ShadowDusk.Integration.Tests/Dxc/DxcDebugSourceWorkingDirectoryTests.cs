@@ -11,7 +11,6 @@ using ShadowDusk.HLSL.Dxc;
 using ShadowDusk.Integration.Tests.Tests;
 using Vortice.Dxc;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
 

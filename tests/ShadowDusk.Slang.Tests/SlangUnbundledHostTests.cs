@@ -1,10 +1,10 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ShadowDusk.Core;
 using Shouldly;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Slang.Tests;
 
@@ -55,7 +55,8 @@ public sealed class SlangUnbundledHostTests(ITestOutputHelper output)
 /// </summary>
 public sealed class UnbundledSlangHostFactAttribute : FactAttribute
 {
-    public UnbundledSlangHostFactAttribute()
+    public UnbundledSlangHostFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (Environment.GetEnvironmentVariable("SHADOWDUSK_EXPECT_PROCESS_ARCH") is { Length: > 0 })
             return;

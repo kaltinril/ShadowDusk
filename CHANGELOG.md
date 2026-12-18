@@ -16,6 +16,8 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Changed
 
+- Tests only: the test projects moved from xunit 2.9.3 (deprecated) to xunit.v3 4.0.4, through `xunit.v3.mtp-off` so `dotnet test` stays on VSTest. No shipped package changes. CI's Windows test jobs now run at Normal priority: GitHub's runner starts them at BelowNormal, which starved one test host beside another at Normal and timed out slangc runs (`SD0645`).
+
 ### Fixed
 
 - Samples: `samples/ShaderViewer` builds again. The repo-wide implicit usings plus WinForms made `Color` and `Keys` ambiguous with MonoGame's types, and the WinForms analyzer `WFAC010` rejected the MonoGame template's `app.manifest`.

@@ -3,7 +3,6 @@
 using System.Diagnostics;
 using Shouldly;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Dxc;
 

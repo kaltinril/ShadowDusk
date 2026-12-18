@@ -98,6 +98,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # GitHub's Windows runner starts the whole job at BelowNormal priority (hosted-compute-agent,
+      # Runner.Listener, Runner.Worker and every step's shell; measured 2026-12-17, PR #539), while
+      # MSBuild sets every WORKER node to Normal (BuildManager.BeginBuild, on Windows) and leaves its
+      # own process as it found it. So `dotnet test` on the solution ran one test host at BelowNormal
+      # (the project MSBuild ran in-process) beside others at Normal, and Windows schedules strictly by
+      # priority: while ShadowDusk.Integration.Tests kept the four cores busy, the BelowNormal host and
+      # its slangc got no CPU for a minute at a time (SD0645 timeouts, a 2 s timed wait returning after
+      # 93 s). Raising Runner.Worker makes every later step start at Normal, as on a developer machine.
+      # CiProcessPriorityTests fails if a Windows CI test process is not at Normal.
+      - name: Run the rest of the job at Normal priority (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $parent = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+          $worker = Get-Process -Id $parent
+          if ($worker.ProcessName -ne 'Runner.Worker') { "::error::expected this step's parent to be Runner.Worker, got $($worker.ProcessName)"; exit 1 }
+          "Runner.Worker priority class was $($worker.PriorityClass)"
+          $worker.PriorityClass = 'Normal'
+          "Runner.Worker priority class is now $((Get-Process -Id $parent).PriorityClass)"
+
       # actions/setup-dotnet always downloads and unzips the latest 8.0.x and 10.0.x SDKs, even
       # when the image has them one patch behind: 62 s on windows-latest and 31 s on macos-latest
       # (measured on run 40748137079), while the image's own SDKs build and test the same code.

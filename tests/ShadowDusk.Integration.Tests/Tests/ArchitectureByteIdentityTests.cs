@@ -1,11 +1,11 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Shouldly;
 using ShadowDusk.Compiler;
 using ShadowDusk.Core;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ShadowDusk.Integration.Tests.Tests;
 
@@ -178,7 +178,8 @@ public sealed class ArchitectureByteIdentityTests(ITestOutputHelper output)
 /// </summary>
 public sealed class WinArm64FactAttribute : FactAttribute
 {
-    public WinArm64FactAttribute()
+    public WinArm64FactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         bool winArm64 = OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
         bool arm64Expected = string.Equals(
@@ -191,7 +192,8 @@ public sealed class WinArm64FactAttribute : FactAttribute
 /// <summary>Skips unless the cross-architecture manifest run is configured (issue #286).</summary>
 public sealed class ArchitectureManifestFactAttribute : FactAttribute
 {
-    public ArchitectureManifestFactAttribute()
+    public ArchitectureManifestFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (ArchitectureManifest.SkipReason is { } reason)
             Skip = reason;

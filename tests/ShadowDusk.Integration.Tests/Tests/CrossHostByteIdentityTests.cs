@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -499,7 +500,8 @@ public sealed class CrossHostByteIdentityTests
 /// </summary>
 public sealed class DxcFactAttribute : FactAttribute
 {
-    public DxcFactAttribute()
+    public DxcFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         // SHADOWDUSK_REQUIRE_DXC set (CI) + dylib missing => do NOT skip: the test runs
         // and fails loudly at the DXC load — a restore-infrastructure failure must go
@@ -514,7 +516,8 @@ public sealed class DxcFactAttribute : FactAttribute
 /// <summary>The theory form of <see cref="DxcFactAttribute"/>, with the same gate.</summary>
 public sealed class DxcTheoryAttribute : TheoryAttribute
 {
-    public DxcTheoryAttribute()
+    public DxcTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (ShadowDusk.Tests.Shared.NativeRequirement.ShouldSkip(
                 DxcTestGate.DxcAvailable,
