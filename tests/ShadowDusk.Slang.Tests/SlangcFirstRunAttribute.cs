@@ -3,6 +3,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using Xunit;
 using Xunit.v3;
@@ -68,6 +69,7 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
 
         var clock = Stopwatch.StartNew();
         var samples = new StringBuilder();
+        AppendDesktopState(samples);
         using var done = new ManualResetEventSlim();
         var sampler = new Thread(() => SampleWhileSlow(clock, done, samples)) { IsBackground = true, Name = "slangc first-run sampler" };
         sampler.Start();
@@ -128,6 +130,7 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
                 using (host)
                     samples.AppendLine().Append("    ").Append(DescribeScheduling(host));
             }
+            AppendDesktopState(samples);
             previous = now;
         }
     }
@@ -171,6 +174,78 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
             return $"{process.ProcessName}({process.Id}): unreadable ({ex.Message})";
         }
     }
+
+    /// <summary>
+    /// Windows only: which process owns the foreground window, and for every test process and
+    /// slangc whether it has a window and whether Windows throttles it (EcoQoS, the power
+    /// throttling a process without a visible window can get). Under xunit.v3 each test process
+    /// runs in its own app host and gets its own console window.
+    /// </summary>
+    private static void AppendDesktopState(StringBuilder samples)
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        nint foreground = GetForegroundWindow();
+        _ = GetWindowThreadProcessId(foreground, out uint foregroundPid);
+        string owner;
+        try
+        {
+            using Process p = Process.GetProcessById((int)foregroundPid);
+            owner = $"{p.ProcessName}({foregroundPid})";
+        }
+        catch (ArgumentException)
+        {
+            owner = $"pid {foregroundPid}";
+        }
+        samples.AppendLine().Append("    desktop: foreground window 0x").Append(foreground.ToString("X", CultureInfo.InvariantCulture))
+            .Append(" owned by ").Append(owner);
+        foreach (Process process in Process.GetProcesses().Where(p =>
+                     p.ProcessName.StartsWith("ShadowDusk.", StringComparison.Ordinal) || p.ProcessName is "testhost" or "slangc" or "WindowsTerminal" or "OpenConsole" or "conhost"))
+        {
+            using (process)
+            {
+                try
+                {
+                    samples.AppendLine().Append("    ").Append(string.Format(
+                        CultureInfo.InvariantCulture,
+                        "{0}({1}): window 0x{2:X} '{3}', power throttling {4}",
+                        process.ProcessName, process.Id, process.MainWindowHandle, process.MainWindowTitle, PowerThrottling(process)));
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+                {
+                    samples.AppendLine().Append("    ").Append(process.ProcessName).Append(": unreadable (").Append(ex.Message).Append(')');
+                }
+            }
+        }
+    }
+
+    private static string PowerThrottling(Process process)
+    {
+        var state = new PROCESS_POWER_THROTTLING_STATE { Version = 1 };
+        return GetProcessInformation(process.Handle, ProcessPowerThrottling, ref state, Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>())
+            ? $"control 0x{state.ControlMask:X} state 0x{state.StateMask:X}"
+            : $"unreadable (Win32 error {Marshal.GetLastPInvokeError()})";
+    }
+
+    private const int ProcessPowerThrottling = 4;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PROCESS_POWER_THROTTLING_STATE
+    {
+        public uint Version;
+        public uint ControlMask;
+        public uint StateMask;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetProcessInformation(nint process, int informationClass, ref PROCESS_POWER_THROTTLING_STATE information, int size);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
 
     private static string DescribeSlangc(Process slangc)
     {
