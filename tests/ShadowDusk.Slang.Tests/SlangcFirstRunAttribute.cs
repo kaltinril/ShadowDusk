@@ -199,6 +199,24 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
         }
         samples.AppendLine().Append("    desktop: foreground window 0x").Append(foreground.ToString("X", CultureInfo.InvariantCulture))
             .Append(" owned by ").Append(owner);
+        // Where this process's priority class comes from: every ancestor, with its own class.
+        int pid = Environment.ProcessId;
+        for (int depth = 0; depth < 8 && pid > 4; depth++)
+        {
+            try
+            {
+                using Process ancestor = Process.GetProcessById(pid);
+                samples.AppendLine().Append("    ancestor ").Append(depth).Append(": ")
+                    .Append(ancestor.ProcessName).Append('(').Append(pid).Append(") class ").Append(ancestor.PriorityClass)
+                    .Append(", started ").Append(ancestor.StartTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
+                pid = ParentOf(ancestor);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                samples.AppendLine().Append("    ancestor ").Append(depth).Append(": pid ").Append(pid).Append(" unreadable (").Append(ex.Message).Append(')');
+                break;
+            }
+        }
         foreach (Process process in Process.GetProcesses().Where(p =>
                      p.ProcessName.StartsWith("ShadowDusk.", StringComparison.Ordinal) || p.ProcessName is "testhost" or "slangc" or "WindowsTerminal" or "OpenConsole" or "conhost"))
         {
@@ -226,6 +244,27 @@ public sealed class SlangcFirstRunAttribute : BeforeAfterTestAttribute
             ? $"control 0x{state.ControlMask:X} state 0x{state.StateMask:X}"
             : $"unreadable (Win32 error {Marshal.GetLastPInvokeError()})";
     }
+
+    private static int ParentOf(Process process)
+    {
+        var info = new PROCESS_BASIC_INFORMATION();
+        int status = NtQueryInformationProcess(process.Handle, 0, ref info, Marshal.SizeOf<PROCESS_BASIC_INFORMATION>(), out _);
+        return status == 0 ? (int)info.InheritedFromUniqueProcessId : 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PROCESS_BASIC_INFORMATION
+    {
+        public nint ExitStatus;
+        public nint PebBaseAddress;
+        public nint AffinityMask;
+        public nint BasePriority;
+        public nint UniqueProcessId;
+        public nint InheritedFromUniqueProcessId;
+    }
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtQueryInformationProcess(nint process, int informationClass, ref PROCESS_BASIC_INFORMATION information, int length, out int returnLength);
 
     private const int ProcessPowerThrottling = 4;
 
