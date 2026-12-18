@@ -240,8 +240,13 @@
 
 .PARAMETER NewerMonoGameOnly
   Run ONLY the newer-MonoGame block (Phase 69): the drivers rebuilt against each release in
-  `$newerMonoGame` with -p:MonoGameVersion. For taking on a new MonoGame release; the release gate
+  -NewerMonoGame with -p:MonoGameVersion. For taking on a new MonoGame release; the release gate
   is always the full run, which includes this block.
+
+.PARAMETER NewerMonoGame
+  The releases the newer-MonoGame block runs on. The default is the permanent arms and is what the
+  release gate runs. Name another release, with -NewerMonoGameOnly, to measure it once (3.8.6.1 was);
+  delete the packages.<v>.lock.json files that run creates unless the release becomes a permanent arm.
 
 .PARAMETER SkipDesktopGL4LinkAbort
   Skip the three MonoGame DesktopGL4 drivers that abort the whole process on a strict GL driver
@@ -270,7 +275,8 @@ param(
     [switch]$SkipVulkan,
     [switch]$SkipDesktopGL4LinkAbort,
     [switch]$SkipRestore,
-    [switch]$NewerMonoGameOnly
+    [switch]$NewerMonoGameOnly,
+    [string[]]$NewerMonoGame = @('3.8.6')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -708,8 +714,10 @@ if (-not $SkipVulkan) {
 # -p:MonoGameVersion=<v> (validation/MonoGameVersion.targets), BESIDE the pinned arms above, never
 # instead of them. The output is the same bytes; only the runtime that loads it changes. A driver's
 # MonoGameVersionGuard exits 3 unless that release actually loaded. A new MonoGame release is
-# appended here (and to the CI lanes) after its sweep is green (CLAUDE.md: validate before AND after).
-$newerMonoGame = @('3.8.6')
+# appended to the -NewerMonoGame default (and to the CI lanes) after its sweep is green (CLAUDE.md:
+# validate before AND after). A patch release with no loader, shader-binding or content-pipeline change is
+# measured once with -NewerMonoGameOnly -NewerMonoGame <v> and is a permanent cell of ForwardCompat only,
+# as 3.8.5.1 and 3.8.6.1 are.
 $newerGates = [System.Collections.Generic.List[object]]::new()
 foreach ($mg in $newerMonoGame) {
     $p = "-p:MonoGameVersion=$mg"

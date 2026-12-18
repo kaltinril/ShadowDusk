@@ -14,10 +14,10 @@ everything in one directory it can `/reference:`), which cannot be referenced fr
 Content Builder gets its own, library-shaped package.
 
 
-> **MonoGame 3.8.6:** use ShadowDusk 0.24.0 or later. MonoGame 3.8.6 removed a constructor
+> **MonoGame 3.8.6 and 3.8.6.1:** use ShadowDusk 0.24.0 or later. MonoGame 3.8.6 removed a constructor
 > (`ContentIdentity(string, string)`) that the 0.23.0 importer calls, so with 0.23.0 every `.fx` fails with
-> `MissingMethodException`. Until you can update, MonoGame's own `EffectImporter` with the ShadowDusk processor
-> works on 3.8.6. Newer releases are checked against every MonoGame content pipeline from 3.8.2.1105 to 3.8.6.
+> `MissingMethodException` (3.8.6.1 did not restore it). Until you can update, MonoGame's own `EffectImporter` with the ShadowDusk processor
+> works on 3.8.6. Newer releases are checked against every MonoGame content pipeline from 3.8.2.1105 to 3.8.6.1.
 
 ## Setup
 

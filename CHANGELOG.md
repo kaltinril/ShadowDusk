@@ -14,6 +14,8 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Added
 
+- **MonoGame 3.8.6.1 (stable 2026-11-04) is validated.** The default v10 output renders pixel-identically on it, as on every release from 3.8.1.263 (the forward-compat matrix now covers ten releases, 3.8.1.263 to 3.8.6.1). The rest of the MonoGame gates were run on it once and match their 3.8.6 results on WindowsDX, DesktopGL, DesktopGL4, WindowsDX12 and DesktopVK (all 12 gate groups green). The MGCB plugin builds on `dotnet mgcb` 3.8.6.1, and `ContentPipelineApiBindingTests` now checks the content plugins against the 3.8.6.1 content pipeline. MonoGame 3.8.6.1 did not restore the `ContentIdentity` constructor 3.8.6 removed, so ShadowDusk 0.24.0 or later is still required for the content plugins. No output changed.
+
 ### Changed
 
 - Tests only: the test projects moved from xunit 2.9.3 (deprecated) to xunit.v3 4.0.4, through `xunit.v3.mtp-off` so `dotnet test` stays on VSTest. No shipped package changes. CI's Windows test jobs now run at Normal priority: GitHub's runner starts them at BelowNormal, which starved one test host beside another at Normal and timed out slangc runs (`SD0645`).

@@ -35,7 +35,7 @@ public sealed class ContentPipelineApiBindingTests
     /// Every supported MonoGame content-pipeline release, oldest first. A new MonoGame release is
     /// appended here and to the PackageDownload in ShadowDusk.Integration.Tests.csproj.
     /// </summary>
-    public static TheoryData<string> Versions => new() { "3.8.2.1105", "3.8.4.1", "3.8.5", "3.8.5.1", "3.8.6" };
+    public static TheoryData<string> Versions => new() { "3.8.2.1105", "3.8.4.1", "3.8.5", "3.8.5.1", "3.8.6", "3.8.6.1" };
 
     [Theory]
     [MemberData(nameof(Versions))]
@@ -114,20 +114,20 @@ public sealed class ContentPipelineApiBindingTests
     private const int ExpectedPipelineMembers = 17;
 
     /// <summary>
-    /// Positive control: the check really sees each release. 3.8.6 has no
+    /// Positive control: the check really sees each release. 3.8.6 and 3.8.6.1 have no
     /// <c>ContentIdentity(string, string)</c> (the constructor the importer used to call) while the
-    /// floor does, and both have the three-argument one the importer calls now.
+    /// floor does, and all have the three-argument one the importer calls now.
     /// </summary>
     [Fact]
     public void ContentIdentityTwoArgumentConstructor_IsGoneIn386_AndTheThreeArgumentOneIsEverywhere()
     {
-        foreach (string version in new[] { "3.8.2.1105", "3.8.6" })
+        foreach (string version in new[] { "3.8.2.1105", "3.8.6", "3.8.6.1" })
         {
             using var context = new PipelineContext(version);
             Type identity = context.Pipeline.GetType("Microsoft.Xna.Framework.Content.Pipeline.ContentIdentity", throwOnError: true)!;
 
             bool hasTwo = identity.GetConstructor([typeof(string), typeof(string)]) is not null;
-            hasTwo.ShouldBe(version != "3.8.6", $"ContentIdentity(string, string) on {version}");
+            hasTwo.ShouldBe(version == "3.8.2.1105", $"ContentIdentity(string, string) on {version}");
             identity.GetConstructor([typeof(string), typeof(string), typeof(string)]).ShouldNotBeNull(
                 $"ContentIdentity(string, string, string) is missing on {version}");
         }
