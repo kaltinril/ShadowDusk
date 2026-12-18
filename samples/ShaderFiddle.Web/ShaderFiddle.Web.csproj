@@ -2,11 +2,11 @@
 
   <PropertyGroup>
     <!--
-      net8.0-browser (NOT plain net8.0): required so this project can reference
-      ShadowDusk.Wasm, which targets net8.0-browser for its [JSImport] backends.
-      A plain net8.0 project reference to net8.0-browser fails with NU1201.
-      The BlazorWebAssembly SDK accepts net8.0-browser and a net8.0-browser
-      project can consume the KNI packages (net8.0) fine. Verified by build probe.
+      net8.0-browser so the analyzer treats the whole app as browser-only: the
+      ShadowDusk.Wasm types it calls are [SupportedOSPlatform("browser")], and a
+      plain net8.0 app would need an OperatingSystem.IsBrowser() guard (or an
+      assembly-level SupportedOSPlatform) to stay CA1416-clean. ShadowDusk.Wasm
+      itself targets plain net8.0, so either TFM can reference it.
     -->
     <TargetFramework>net8.0-browser</TargetFramework>
     <Nullable>enable</Nullable>

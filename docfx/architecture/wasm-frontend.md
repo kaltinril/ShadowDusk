@@ -26,7 +26,7 @@ The managed reflection + rewrite + writer stages are identical to the desktop on
 
 ## Why it's excluded from the API reference
 
-`ShadowDusk.Wasm` targets `net8.0-browser` and uses the Razor/Blazor SDK plus a `dxcompiler.wasm` build gate, which make Roslyn metadata extraction fragile in CI. It is therefore documented **conceptually** (this page + the In-Browser guide) rather than via DocFX-generated API metadata.
+`ShadowDusk.Wasm` uses the Razor/Blazor SDK plus a `dxcompiler.wasm` build gate, which make Roslyn metadata extraction fragile in CI. It is therefore documented **conceptually** (this page + the In-Browser guide) rather than via DocFX-generated API metadata.
 
 ## DirectX & FNA: export targets
 

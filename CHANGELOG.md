@@ -18,6 +18,7 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Changed
 
+- **`ShadowDusk.Wasm` targets plain `net8.0` instead of `net8.0-browser`**, so a KNI web game or Blazor WebAssembly app on plain `net8.0` can reference it (it got NU1201 before). `net8.0-browser` and `net10.0-browser` apps reference it as before, and the package contents are unchanged apart from the `lib/` folder name. In a plain `net8.0` app, call `WasmShaderCompiler` inside `if (OperatingSystem.IsBrowser())`: its types are `[SupportedOSPlatform("browser")]`, so an unguarded call reports CA1416. The in-repo `ShadowDusk.Slang.Wasm` moved to `net8.0` too.
 - Tests only: the test projects moved from xunit 2.9.3 (deprecated) to xunit.v3 4.0.4, through `xunit.v3.mtp-off` so `dotnet test` stays on VSTest. No shipped package changes. CI's Windows test jobs now run at Normal priority: GitHub's runner starts them at BelowNormal, which starved one test host beside another at Normal and timed out slangc runs (`SD0645`).
 
 ### Fixed

@@ -8,7 +8,8 @@
   replaces DXC.
 
   Razor SDK so wwwroot/ is a Blazor static web asset set (served at
-  _content/ShadowDusk.Slang.Wasm/), the ShadowDusk.Wasm pattern.
+  _content/ShadowDusk.Slang.Wasm/), the ShadowDusk.Wasm pattern, including its plain net8.0
+  TFM (a net8.0-browser library gives a plain net8.0 web app NU1201).
 
   NOT PACKABLE YET (first PR): the slangc module (wwwroot/slangc/shadowdusk-slangc.{js,wasm},
   ~23 MB) is built from upstream's own prebuilt wasm static libraries by
@@ -18,7 +19,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <TargetFramework>net8.0-browser</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <AssemblyName>ShadowDusk.Slang.Wasm</AssemblyName>
     <RootNamespace>ShadowDusk.Slang.Wasm</RootNamespace>
     <Nullable>enable</Nullable>

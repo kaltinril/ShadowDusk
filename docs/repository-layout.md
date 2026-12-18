@@ -128,7 +128,7 @@ ShadowDusk/
 │   ├── ShaderViewer/                   # Desktop shader viewer
 │   └── mgcb/                           # MGCB content-pipeline sample
 ├── Directory.Build.targets        # Browser projects only: drops every copy item sourced under tools/ so no
-│                                  #   desktop/Android native reaches a net8.0-browser build or publish (issue #273)
+│                                  #   desktop/Android native reaches a browser app's build or publish (issue #273)
 ├── tools/                         # Vendored / downloaded native binaries (restored, not committed)
 │   ├── dxc/<rid>/                 # OUR pinned DXC v1.9.2607 builds for win-x64, win-arm64 and android-arm64
 │   │                              #   (restored + hash-pinned; android-x64 is the emulator lane's pair, never packed).

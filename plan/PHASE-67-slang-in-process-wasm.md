@@ -158,7 +158,7 @@ that varies by host:
 
 ### 3.2 Browser: `ShadowDusk.Slang.Wasm`
 
-A `net8.0-browser` Razor-SDK project (the `ShadowDusk.Wasm` pattern) referencing
+A Razor-SDK project (the `ShadowDusk.Wasm` pattern, plain `net8.0`) referencing
 `ShadowDusk.Wasm` and `ShadowDusk.Slang`:
 
 - `WasmSlangCompiler` wraps `SlangCompiler`'s in-process constructor with a `WasmShaderCompiler`

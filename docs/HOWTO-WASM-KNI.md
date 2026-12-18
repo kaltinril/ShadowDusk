@@ -87,13 +87,13 @@ feed (use the absolute path to the `local-feed` folder you packed into above):
 ## 4. Create the KNI Blazor WASM app
 
 Create a KNI Blazor-WASM project from the KNI template (or copy `samples/ShaderFiddle.Web/`).
-The project must target **`net8.0-browser`** (required for `[JSImport]`):
+`ShadowDusk.Wasm` targets plain `net8.0`, so the app can target **`net8.0`** or
+**`net8.0-browser`** and later (`net10.0-browser` included):
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
   <PropertyGroup>
-    <TargetFramework>net8.0-browser</TargetFramework>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>  <!-- the [JSImport] generator needs /unsafe -->
+    <TargetFramework>net8.0</TargetFramework>  <!-- or net8.0-browser -->
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="nkast.Kni.Platform.Blazor.GL" Version="4.2.9001.*" />
@@ -106,6 +106,11 @@ That single `ShadowDusk.Wasm` reference brings `ShadowDusk.Compiler`/`Core`/`HLS
 transitively **and** the native DXC + SPIRV-Cross + vkd3d-shader WASM modules (as Blazor
 static web assets). You do **not** add anything to `wwwroot`, and you do **not** call
 `JSHost.ImportAsync` — the library self-registers its modules on the first compile.
+
+The compiler types are marked `[SupportedOSPlatform("browser")]`. A `-browser` TFM tells the
+analyzer the app only runs in a browser; on plain `net8.0`, create and call `WasmShaderCompiler`
+inside `if (OperatingSystem.IsBrowser())` (or add `[assembly: SupportedOSPlatform("browser")]`),
+or the build reports CA1416.
 
 ---
 
@@ -196,7 +201,7 @@ That's the whole integration. The full working version is
 | `new Effect(...)` throws on load | You're not on KNI (MonoGame proper has no v10 WebGL reader), or the `.mgfx` is for the wrong target. Use KNI + `PlatformTarget.OpenGL`. |
 | First compile hangs/slow | That's the one-time ~19 MB `dxcompiler.wasm` download. Show a loading state; enable server compression. |
 | Effect renders wrong only in the browser | Check sampler-slot state for multi-texture shaders (§5 note); compare against the desktop render of the *same* bytes. |
-| `[JSImport]`/unsafe build error | Add `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` and target `net8.0-browser`. |
+| `CA1416: 'WasmShaderCompiler' is only supported on: 'browser'` | The app targets plain `net8.0`, so the analyzer cannot tell it only runs in a browser. Call it inside `if (OperatingSystem.IsBrowser())`, or target `net8.0-browser`. |
 
 ---
 

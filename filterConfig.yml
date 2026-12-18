@@ -8,7 +8,7 @@
 # Excluded by design (per Phase 26):
 #   * ShadowDusk.Metal  (MslEmitter) — a stub, "future / not implemented".
 #   * ShadowDusk.MgcbPlugin            — a stub (no source), documented conceptually.
-#   * ShadowDusk.Wasm                  — net8.0-browser TFM, documented conceptually.
+#   * ShadowDusk.Wasm                  — Razor SDK + wasm build gate, documented conceptually.
 #   (Metal/MgcbPlugin/Wasm are not in the metadata src list at all; the namespace
 #    rules below are belt-and-suspenders in case a transitive reference pulls them in.)
 
