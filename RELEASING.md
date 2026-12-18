@@ -114,6 +114,11 @@ to nuget.org, and attaches self-contained CLI binaries for each RID to a GitHub 
    as a no-op). If the machine is not Windows or has no GPU, say so and stop: `dotnet test`
    alone is not a basis for releasing.
 
+   **Keep the Windows session unlocked for the whole run.** Once the console locks, MonoGame
+   WindowsDX finds no graphics adapter and every WindowsDX driver fails at device creation
+   (`NoSuitableGraphicsDeviceException`), which looks like a gate failure but is the host
+   (`project_facts.md`, measured 2026-12-17). Unlock and rerun those drivers before reading a result.
+
    The script prints each gate's time and the total. Measured 2026-11-14 on a 16-core box
    with an RTX 3080 and warm NuGet and build caches: 62 gates with `-IncludeFna` in 19 min.
 
