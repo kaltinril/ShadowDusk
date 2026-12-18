@@ -541,7 +541,7 @@ nothing is urgent. Two items nonetheless have a clock on them:
    runtimes). `ShadowDusk.Wasm` targets plain `net8.0`, which `net8.0`, `net8.0-browser` and
    `net10.0-browser` apps all reference.
 2. ~~**vkd3d-shader is pinned at 1.17; upstream is at 2.0.**~~ ➡️ **PROMOTED 2026-07-28 to its own
-   scoped phase: [Phase 56](PHASE-56-vkd3d-shader-2.0-upgrade.md).** The compatibility research is
+   scoped phase: [Phase 56](DONE/PHASE-56-vkd3d-shader-2.0-upgrade.md).** The compatibility research is
    done and lives there (short version: "2.0" is a project-version bump, **not** an ABI break — the
    soname stays `1` and our interop needs no change; the real cost is that every DirectX and FNA
    byte moves, and the real upside is that the new register allocator may lift the `SD0305`

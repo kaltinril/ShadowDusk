@@ -11,7 +11,7 @@
 
     <!-- Single-TFM net8.0 on purpose (like ShadowDusk.Cli). This assembly is loaded by
          MGCB's OWN process via Assembly.LoadFrom, so its TFM must be one every supported
-         MGCB host can load. `dotnet mgcb` is a net8.0 tool at 3.8.2.1105 through 3.8.6, and a
+         MGCB host can load. `dotnet mgcb` is a net8.0 tool at 3.8.2.1105 through 3.8.6.1, and a
          net8.0 assembly loads on a net10.0 host too - a net10.0 build would not load on the
          net8.0 hosts. -->
 

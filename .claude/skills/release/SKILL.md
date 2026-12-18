@@ -49,7 +49,8 @@ history, not just SemVer's letter):
    ```
 
    Other switches the script accepts: `-IncludeVulkan` (accepted as a no-op; Vulkan is default-ON
-   since issue #145), `-SkipRestore`, `-NewerMonoGameOnly` (only the newer-MonoGame block), and
+   since issue #145), `-SkipRestore`, `-NewerMonoGameOnly` (only the newer-MonoGame block),
+   `-NewerMonoGame <v,...>` (which releases the newer-MonoGame block builds; default 3.8.6), and
    `-SkipDesktopGL4LinkAbort` (only on an Intel-GL box, never the release run; MonoGame#9612, issue #488).
 
    Keep the Windows session unlocked for the whole run: a locked console leaves MonoGame WindowsDX

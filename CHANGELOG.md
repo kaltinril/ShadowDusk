@@ -12,31 +12,21 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ## [Unreleased]
 
-### Added
-
-- **MonoGame 3.8.6.1 (stable 2026-11-04) is validated.** The default v10 output renders pixel-identically on it, as on every release from 3.8.1.263 (the forward-compat matrix now covers ten releases, 3.8.1.263 to 3.8.6.1). The rest of the MonoGame gates were run on it once and match their 3.8.6 results on WindowsDX, DesktopGL, DesktopGL4, WindowsDX12 and DesktopVK (all 12 gate groups green). The MGCB plugin builds on `dotnet mgcb` 3.8.6.1, and `ContentPipelineApiBindingTests` now checks the content plugins against the 3.8.6.1 content pipeline. MonoGame 3.8.6.1 did not restore the `ContentIdentity` constructor 3.8.6 removed, so ShadowDusk 0.24.0 or later is still required for the content plugins. No output changed.
-
-### Changed
-
-- **`ShadowDusk.Wasm` targets plain `net8.0` instead of `net8.0-browser`**, so a KNI web game or Blazor WebAssembly app on plain `net8.0` can reference it (it got NU1201 before). `net8.0-browser` and `net10.0-browser` apps reference it as before, and the package contents are unchanged apart from the `lib/` folder name. Its types are `[SupportedOSPlatform("browser")]`, so a plain `net8.0` app gets a CA1416 warning (an error if warnings are errors) unless it adds `[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]` or targets `net8.0-browser`; a library that also runs off-browser calls it inside `if (OperatingSystem.IsBrowser())`. The in-repo `ShadowDusk.Slang.Wasm` moved to `net8.0` too.
-- Tests only: the test projects moved from xunit 2.9.3 (deprecated) to xunit.v3 4.0.4, through `xunit.v3.mtp-off` so `dotnet test` stays on VSTest. No shipped package changes. CI's Windows test jobs now run at Normal priority: GitHub's runner starts them at BelowNormal, which starved one test host beside another at Normal and timed out slangc runs (`SD0645`).
-
-### Fixed
-
-- Samples: `samples/ShaderViewer` builds again. The repo-wide implicit usings plus WinForms made `Color` and `Keys` ambiguous with MonoGame's types, and the WinForms analyzer `WFAC010` rejected the MonoGame template's `app.manifest`.
-
-## [0.27.0] - 2026-11-23
+## [0.27.0] - 2026-12-18
 
 ### Added
 
 - FNA: new warning `SD0306` when a column-major matrix has a non-symmetric initializer default, which FNA reads as its transpose. It tells the developer to call `SetValue(Matrix)`. The compiled `.fxb` does not change and stays equal to `fxc`'s.
 - Docs: a guide section on using HLSL annotations as shader UI metadata, with a suggested `UIName` / `UIGroup` / `UIMin` / `UIMax` / `UIStep` / `UIWidget` convention and what each target reports (issue #414).
+- **MonoGame 3.8.6.1 (stable 2026-11-04) is validated.** The default v10 output renders pixel-identically on it, as on every release from 3.8.1.263 (the forward-compat matrix now covers ten releases, 3.8.1.263 to 3.8.6.1). The rest of the MonoGame gates were run on it once and match their 3.8.6 results on WindowsDX, DesktopGL, DesktopGL4, WindowsDX12 and DesktopVK (all 12 gate groups green). The MGCB plugin builds on `dotnet mgcb` 3.8.6.1, and `ContentPipelineApiBindingTests` now checks the content plugins against the 3.8.6.1 content pipeline. MonoGame 3.8.6.1 did not restore the `ContentIdentity` constructor 3.8.6 removed, so ShadowDusk 0.24.0 or later is still required for the content plugins. No output changed.
 
 ### Changed
 
 - **The DXC pin moved from v1.7.2212 to v1.9.2607, the DXC MonoGame 3.8.6 bundles** ([Phase 70](plan/DONE/PHASE-70-dxc-pin-bump.md), [issue #287](https://github.com/kaltinril/ShadowDusk/issues/287)). **Compiled output changes on DirectX 12, Vulkan and OpenGL; DirectX 11 and FNA output does not.** Of the byte-identity manifests, 181 of 198 DirectX 12 entries, 42 of 198 Vulkan release entries (172 debug), 4 of 51 OpenGL entries and 8 of 21 Slang OpenGL entries moved. Against real `mgfxc` 3.8.6.1, 183 of 187 DirectX 12 shaders are now instruction-identical (158 before) and 162 of 168 Vulkan shaders have identical function bodies (131 before).
 - **DirectX 12 and Vulkan now compile as HLSL 2021, as `mgfxc` does**, so `&&`, `||` and `?:` short-circuit there. A shader whose `?:` arm has a side effect (`x < y ? acc = w : acc`) now runs that assignment only when the condition holds, which can change its rendering on these two targets to match `mgfxc`. OpenGL and DirectX 11 keep the behavior of their `fxc` reference. A source 2021 refuses (a vector condition in `?:`, `&&` or `||`) is compiled again as HLSL 2018, so it keeps compiling, with the new warning `SD0242` because `mgfxc` would not compile it for these targets. One narrow exception, on Vulkan: a source whose preprocessed code depends on `__HLSL_VERSION` and that fails at 2021 now reports that error.
 - **`ShadowDusk.HLSL` now carries the DXC natives** for every supported RID, so the package is larger (about 83 MB). `Vortice.Dxc` 3.3.4 remains as the managed wrapper only. No binary from Microsoft's DXC release is redistributed: Windows and Android DXC are built by this project from the v1.9.2607 tag, Linux and macOS come from `MonoGame.Tool.Dxc`, and the licenses of that source ship under `licenses/dxc/`.
+- **`ShadowDusk.Wasm` targets plain `net8.0` instead of `net8.0-browser`**, so a KNI web game or Blazor WebAssembly app on plain `net8.0` can reference it (it got NU1201 before). `net8.0-browser` and `net10.0-browser` apps reference it as before, and the package contents are unchanged apart from the `lib/` folder name. Its types are `[SupportedOSPlatform("browser")]`, so a plain `net8.0` app gets a CA1416 warning (an error if warnings are errors) unless it adds `[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]` or targets `net8.0-browser`; a library that also runs off-browser calls it inside `if (OperatingSystem.IsBrowser())`. The in-repo `ShadowDusk.Slang.Wasm` moved to `net8.0` too.
+- Tests only: the test projects moved from xunit 2.9.3 (deprecated) to xunit.v3 4.0.4, through `xunit.v3.mtp-off` so `dotnet test` stays on VSTest. No shipped package changes. CI's Windows test jobs now run at Normal priority: GitHub's runner starts them at BelowNormal, which starved one test host beside another at Normal and timed out slangc runs (`SD0645`).
 
 ### Fixed
 
@@ -44,6 +34,8 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 - A DXC native built for another architecture is refused before it is loaded. An ARM64EC `dxcompiler.dll` carries an x64 header, so an x64 process used to map it and crash on the first call.
 - OpenGL: a stage using `SV_VertexID`, `SV_InstanceID`, `uint`/`uint2..4`, or an integer shift, bitwise or modulo operator now compiles on Apple's OpenGL 2.1, Mesa and MonoGame 3.8.6 DesktopGL4, which all refused the versionless GLSL ([issue #524](https://github.com/kaltinril/ShadowDusk/issues/524)). GL rewrite Rule 19 adds a guarded `GL_EXT_gpu_shader4` prelude to those stages only; every other stage is byte-identical. **Still open on macOS:** a vertex shader driven only by `SV_VertexID` or `SV_InstanceID`, with no vertex input (the fullscreen-triangle shape), now compiles but draws nothing on Apple's GL, because no attribute array is enabled. The new warning `SD0404` reports it; reading a `POSITION0` input that reaches the output draws correctly. `SD0403` still warns for these constructs, now naming the stacks that remain: GLSL ES 1.00 (WebGL1, KNI Reach) and desktop drivers without the extension.
 - Test suite only, no shipped code changed ([issue #503](https://github.com/kaltinril/ShadowDusk/issues/503)): the positive control that proves vkd3d still hangs on `#define K K` now stops itself once its memory has grown 256 MiB, instead of letting vkd3d allocate without bound for 20 s. Every machine-wide stall measured on the Windows CI runner (7 of 24 runs, up to 110 s with no test finishing in any host) began while this control ran, and all 4 runs with a 60 s slangc timeout were among them.
+- Samples: `samples/ShaderViewer` builds again. The repo-wide implicit usings plus WinForms made `Color` and `Keys` ambiguous with MonoGame's types, and the WinForms analyzer `WFAC010` rejected the MonoGame template's `app.manifest`.
+- CI only: the Android emulator job retries `InstallAndroidDependencies` up to three times. A network timeout fetching the Android SDK manifest there failed the 2026-11-24 release run, so 0.27.0 did not ship that day.
 
 ## [0.26.0] - 2026-11-15
 

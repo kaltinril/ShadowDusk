@@ -1,5 +1,7 @@
 # Phase 23 M1 — turnkey packaging (DONE)
 
+> Historical (Phase 23). Since PR #542 `ShadowDusk.Wasm` targets plain `net8.0` (`lib/net8.0/`).
+
 **Goal (DoD):** a third-party dev adds **only a `PackageReference` to `ShadowDusk.Wasm`**
 to their KNI/Blazor `net8.0-browser` app and compiles `.fx` → `.mgfx` in-browser via the
 FAITHFUL DXC→WASM pipeline — with **ZERO** `wwwroot`/`JSHost` wiring of their own. The
