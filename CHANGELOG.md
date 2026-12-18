@@ -18,6 +18,8 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Fixed
 
+- Samples: `samples/ShaderViewer` builds again. The repo-wide implicit usings plus WinForms made `Color` and `Keys` ambiguous with MonoGame's types, and the WinForms analyzer `WFAC010` rejected the MonoGame template's `app.manifest`.
+
 ## [0.27.0] - 2026-11-23
 
 ### Added

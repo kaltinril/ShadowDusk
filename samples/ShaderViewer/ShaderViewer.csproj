@@ -12,6 +12,19 @@
          sample cannot be built or run at all. -->
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
   </PropertyGroup>
+  <!-- UseWindowsForms (the WindowsDX template's window host) adds System.Drawing and
+       System.Windows.Forms as implicit global usings, which makes Color and Keys ambiguous with
+       MonoGame's own types under the repo-wide ImplicitUsings. The sample uses neither namespace. -->
+  <ItemGroup>
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+  <!-- WFAC010 asks a WinForms app to move its high-DPI setting out of app.manifest. The manifest is
+       MonoGame's WindowsDX template's own, and the sample never runs a WinForms Application, so the
+       rule does not apply; under warnings-as-errors it would stop the build. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
   <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Icon.ico</ApplicationIcon>
