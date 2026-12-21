@@ -143,7 +143,13 @@ internal static class SkslGlslMapper
                 "converted faithfully, so it is refused rather than approximated.");
         }
 
-        string text = VersionOrExtension.Replace(glsl, "");
+        string text = VersionOrExtension.Replace(SkslLoopHeaders.StripControlFlowHints(glsl), "");
+
+        // For-loop headers into the only form SkSL accepts (issue #545).
+        string? rewritten = SkslLoopHeaders.Rewrite(text, out string? loopFailure);
+        if (rewritten is null)
+            return Fail(sourceName, SkslLoopHeaders.ErrorCode, loopFailure!);
+        text = rewritten;
 
         // 1. Combined samplers -> child shaders, named after the HLSL textures.
         var samplerRenames = new List<(string From, string To)>();
