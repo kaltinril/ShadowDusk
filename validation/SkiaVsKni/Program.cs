@@ -43,6 +43,10 @@
 //   * control-unset-defaults   Skia leaves the defaults unset (zeros) against KNI's defaults;
 //   * control-transposed-matrix Skia gets ColorMatrix's reported default transposed.
 //
+// Issue #545, loops: Loop (nested constant-bound loops without [unroll], a continue and two
+// loop-carried values) must match on both arms; control-loop-reach (Skia drawn with Reach 1
+// instead of 2) must diverge.
+//
 // Single process: Skia's CPU raster needs no window or GL context.
 // Exit: 0 pass (or no GL context without SHADOWDUSK_REQUIRE_GL=1), 1 divergence, 2 setup error.
 // =============================================================================
@@ -238,6 +242,47 @@ var defaultsUnset = new Dictionary<string, float[]>(StringComparer.Ordinal);
     }
 }
 
+// ---- issue #545: a constant-bound loop that is NOT [unroll]ed reaches SkSL as a loop ----
+// Nested loops with a continue and two loop-carried values (an order-dependent fold and a max),
+// the shapes whose for-headers the SkSL mapper rewrites. Same uniforms on both arms.
+{
+    string path = Path.Combine(outDir, "LoopNeighbors.fx");
+    await File.WriteAllTextAsync(path, LoopNeighborsFx());
+    var mgfx = await new EffectCompiler().CompileAsync(LoopNeighborsFx(), new CompilerOptions
+    {
+        Target = PlatformTarget.OpenGL,
+        SourceFileName = path,
+    });
+    var converted = SkslConverter.Convert(LoopNeighborsFx(), new SkslConvertOptions { SourceName = path });
+    if (mgfx.IsFailure)
+        setupErrors.Add($"Loop: OpenGL compile failed: {string.Join(" | ", mgfx.Error.Select(e => $"{e.Code}: {e.Message}"))}");
+    else if (converted.IsFailure)
+        setupErrors.Add($"Loop: SkSL conversion refused: {string.Join(" | ", converted.Error.Select(e => $"{e.Code}: {e.Message}"))}");
+    else
+    {
+        SkslConversion conversion = converted.Value;
+        await File.WriteAllBytesAsync(Path.Combine(outDir, "Loop.mgfx"), mgfx.Value.Data);
+        await File.WriteAllTextAsync(Path.Combine(outDir, "Loop.sksl"), conversion.SkslText);
+        if (!conversion.SkslText.Contains("for (", StringComparison.Ordinal))
+            setupErrors.Add("Loop: the SkSL has no loop left, so this case does not exercise the for-header rewrite");
+        SkiaArm.DeclaredUniforms(conversion.SkslText, out string? compileErrors);
+        if (compileErrors is not null)
+            setupErrors.Add($"Loop: Skia's compiler rejected the emission: {compileErrors}");
+
+        var loopUniforms = new Dictionary<string, float[]>(StringComparer.Ordinal)
+        {
+            ["TexelSize"] = [3f / Images.Size, 3f / Images.Size],
+            ["Reach"] = [2f],
+        };
+        foreach ((string label, byte[] rgba) in tints)
+        {
+            kniJobs.Add(new KniJob($"Loop-{label}", mgfx.Value.Data, rgba, loopUniforms));
+            skiaJobs.Add(new SkiaJob($"Loop-{label}", conversion.SkslText, conversion.ChildShaders, rgba, loopUniforms,
+                Resolution: [Images.Size, Images.Size]));
+        }
+    }
+}
+
 // ---- positive controls: Skia-only renders compared against an unmutated case's KNI image ----
 var controls = new List<(string Name, string Against)>();
 void AddControl(string name, string against, Func<SkiaJob, SkiaJob?> mutate)
@@ -279,6 +324,12 @@ AddControl("control-transposed-matrix", "Defaults-white",
                 ["ColorMatrix"] = Enumerable.Range(0, 16).Select(i => m[(i % 4) * 4 + i / 4]).ToArray(),
             },
         }
+        : null);
+
+// Issue #545: the loop must shape the picture: Skia drawn with a smaller Reach must differ.
+AddControl("control-loop-reach", "Loop-white",
+    j => j.Uniforms.ContainsKey("Reach")
+        ? j with { Uniforms = new Dictionary<string, float[]>(j.Uniforms, StringComparer.Ordinal) { ["Reach"] = [1f] } }
         : null);
 
 if (setupErrors.Count > 0)
@@ -412,6 +463,61 @@ static string UnsetDefaultsFx() => """
         float luma = dot(c.rgb, float3(Weights[0], Weights[1], Weights[2]));
         float edge = saturate(Thickness * abs(input.TextureCoordinates.x - 0.5) * 2.0);
         return float4(lerp(graded.rgb, OutlineColor.rgb * luma, edge * 0.5), 1.0);
+    }
+
+    technique SpriteDrawing
+    {
+        pass P0
+        {
+            PixelShader = compile PS_SHADERMODEL MainPS();
+        }
+    };
+    """;
+
+// Issue #545: nested constant-bound loops, deliberately without [unroll], with a continue and two
+// loop-carried values (a max and an order-dependent fold). Written by this driver, not under
+// tests/fixtures/shaders, so it does not join the compiled fixture corpus.
+static string LoopNeighborsFx() => """
+    #if OPENGL
+    #define SV_POSITION POSITION
+    #define PS_SHADERMODEL ps_3_0
+    #else
+    #define PS_SHADERMODEL ps_4_0_level_9_1
+    #endif
+
+    Texture2D SpriteTexture;
+    sampler2D SpriteTextureSampler = sampler_state { Texture = <SpriteTexture>; };
+
+    float2 TexelSize;
+    float Reach;
+
+    struct VertexShaderOutput
+    {
+        float4 Position : SV_POSITION;
+        float4 Color : COLOR0;
+        float2 TextureCoordinates : TEXCOORD0;
+    };
+
+    float4 MainPS(VertexShaderOutput input) : COLOR
+    {
+        float4 c = tex2D(SpriteTextureSampler, input.TextureCoordinates);
+        float peak = 0.0;
+        float fold = 0.0;
+        for (int y = -2; y <= 2; y++)
+        {
+            for (int x = -2; x <= 2; x++)
+            {
+                if (x == 0 && y == 0)
+                    continue;
+                if (abs(float(x)) <= Reach && abs(float(y)) <= Reach)
+                {
+                    float b = tex2D(SpriteTextureSampler, input.TextureCoordinates + float2(x, y) * TexelSize).b;
+                    peak = max(peak, b);
+                    fold = fold * 0.5 + b * 0.5;
+                }
+            }
+        }
+        return float4(peak, fold, c.b, 1.0) * input.Color;
     }
 
     technique SpriteDrawing
