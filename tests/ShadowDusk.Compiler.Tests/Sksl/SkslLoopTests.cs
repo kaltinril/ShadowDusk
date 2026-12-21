@@ -84,6 +84,20 @@ public sealed class SkslLoopTests
                 }
                 return acc;
             }),
+        ["breakTwoCarried"] = new(
+            "float m = 0; {U} for (int i = -2; i <= 2; i++) { float s = S(uv, float2(i, 0)); " +
+            "if (s > 0.9) break; if (s > m) { m = s; acc = float(i + 3) / 8.0; } }",
+            (x, y) =>
+            {
+                float m = 0, acc = 0;
+                foreach (int i in Range(-2, 2))
+                {
+                    float s = A(x + i, y);
+                    if (s > 0.9f) break;
+                    if (s > m) { m = s; acc = (i + 3) / 8f; }
+                }
+                return acc;
+            }),
         ["floatIndex"] = new(
             "{U} for (float f = -2; f <= 2; f += 1) { if (abs(f) <= Reach) acc = acc * 0.5 + S(uv, float2(f, 0)) * 0.5; }",
             (x, y) => Fold(Range(-2, 2), i => A(x + i, y))),
@@ -255,8 +269,37 @@ public sealed class SkslLoopTests
         sksl.ShouldContain("for (int j = 0; j < 2; j++)", Case.Sensitive);
     }
 
+    [Fact]
+    public void Mapper_MovesCopiesFromBothSidesOfTheIndexUpdate_InOrder()
+    {
+        // SPIRV-Cross's shape for a loop with a break and two carried values.
+        string glsl = GlslHead + "    float c;\n    float d;\n" +
+            "    for (int i = 0; i < 4; a = b, i++, c = d)\n    {\n        b = a + 1.0;\n        d = c + float(i);\n    }\n" + GlslTail;
+
+        var mapped = SkslGlslMapper.Map(glsl, [], new HashSet<string>(), "hand.glsl");
+        mapped.IsSuccess.ShouldBeTrue(mapped.IsFailure ? string.Join(" | ", mapped.Error.Select(e => $"{e.Code}: {e.Message}")) : "");
+
+        mapped.Value.SkslText.ShouldContain("for (int i = 0; i < 4; i++)", Case.Sensitive);
+        mapped.Value.SkslText.ShouldContain("d = c + float(i);\n        a = b; c = d;\n    }", Case.Sensitive);
+    }
+
     [Theory]
-    [InlineData("for (int i = 0; i < 4; i++, a = b)\n    {\n        b = a + 1.0;\n    }\n", "i++, a = b")]
+    [InlineData("if (b > 2.0) continue;", "if (b > 2.0) { a = b; continue; }\n        a = b;\n    }")]
+    [InlineData("for (int j = 0; j < 2; j++) continue;", "for (int j = 0; j < 2; j++) continue;\n        a = b;\n    }")]
+    [InlineData("while (b > 100.0) continue;", "while (b > 100.0) continue;\n        a = b;\n    }")]
+    public void Mapper_StillAppendsTheCopies_WhenTheBodyEndsWithAContinueThatDoesNotAlwaysRun(string last, string expected)
+    {
+        string glsl = GlslHead +
+            "    for (int i = 0; i < 4; a = b, i++)\n    {\n        b = a + 1.0;\n        " + last + "\n    }\n" + GlslTail;
+
+        var mapped = SkslGlslMapper.Map(glsl, [], new HashSet<string>(), "hand.glsl");
+        mapped.IsSuccess.ShouldBeTrue(mapped.IsFailure ? string.Join(" | ", mapped.Error.Select(e => $"{e.Code}: {e.Message}")) : "");
+
+        mapped.Value.SkslText.ShouldContain(expected, Case.Sensitive);
+    }
+
+    [Theory]
+    [InlineData("for (int i = 0; i < 4; i++, a = float(i))\n    {\n        b = a + 1.0;\n    }\n", "i++, a = float(i)")]
     [InlineData("for (int i = 0; i < 4; a = b, b++)\n    {\n        b = a + 1.0;\n    }\n", "a = b, b++")]
     [InlineData("for (int i = 0; i < 4; )\n    {\n        b = a + 1.0;\n        a = b;\n    }\n", "for (int i = 0; i < 4; )")]
     [InlineData("int i = 0;\n    for (; i < 4; a = b, i++)\n    {\n        b = a + 1.0;\n    }\n    a = float(i);\n", "for (; i < 4; a = b, i++)")]

@@ -9,7 +9,7 @@ namespace ShadowDusk.Compiler.Sksl;
 /// like GLSL ES 1.00 Appendix A, allows only the loop index update in a for-loop's increment
 /// clause, but SPIRV-Cross emits two other shapes for constant-bound loops:
 /// <list type="bullet">
-///   <item><b>Loop-carried copies in the header:</b> <c>for (int i = A; cond; a = b, i++)</c>.
+///   <item><b>Loop-carried copies in the header:</b> <c>for (int i = A; cond; a = b, i++, c = d)</c>.
 ///   The copies move to the end of the body and in front of every <c>continue</c> that belongs to
 ///   this loop, in their original order, leaving <c>i++</c> alone in the header. Exact: a
 ///   <c>continue</c> runs the increment clause, so it runs the copies first either way, and a
@@ -143,13 +143,32 @@ internal static class SkslLoopHeaders
             }
             else
             {
-                if (!IsIndexUpdate(clauses[^1], index))
-                    return Refuse(header, $"the last clause of its increment is not the update of the loop index '{index}'", out failure);
-                if (clauses.Count > 1 && clauses.Take(clauses.Count - 1).Any(c => IsIndexUpdate(c, index) || Regex.IsMatch(c, $@"\b{Regex.Escape(index)}\b\s*(?:\+\+|--|[-+*/%]?=(?!=))")))
+                // Exactly one clause updates the index. Copies before it may read the index (they
+                // still run before the update once moved); copies after it must not touch it,
+                // since moving them in front of the update would change what they read.
+                int update = clauses.FindIndex(c => IsIndexUpdate(c, index));
+                if (update < 0)
+                    return Refuse(header, $"no clause of its increment is the update of the loop index '{index}'", out failure);
+                string indexWord = $@"\b{Regex.Escape(index)}\b";
+                if (clauses.Where((c, k) => k != update).Any(c => IsIndexUpdate(c, index) || Regex.IsMatch(c, indexWord + @"\s*(?:\+\+|--|[-+*/%]?=(?!=))")))
                     return Refuse(header, $"another clause of its increment writes the loop index '{index}'", out failure);
+                if (clauses.Skip(update + 1).Any(c => Regex.IsMatch(c, indexWord)))
+                    return Refuse(header, $"a clause after the update of the loop index '{index}' reads the updated index", out failure);
 
-                string moved = string.Join(" ", clauses.Take(clauses.Count - 1).Select(c => c + ";"));
-                newIncrement = clauses[^1];
+                string moved = string.Join(" ", clauses.Where((_, k) => k != update).Select(c => c + ";"));
+                newIncrement = clauses[update];
+
+                // Appending after the body is dead code only when the body ends with a continue
+                // of this loop (not one of an unbraced nested loop).
+                string innerTrimmed = inner.TrimEnd();
+                bool endsWithOwnContinue = false;
+                if (continues.Count > 0 && inner.IndexOf(';', continues.Max()) + 1 == innerTrimmed.Length)
+                {
+                    int prev = continues.Max() - 1;
+                    while (prev >= 0 && char.IsWhiteSpace(inner[prev]))
+                        prev--;
+                    endsWithOwnContinue = prev < 0 || inner[prev] is ';' or '{' or '}';
+                }
 
                 // Back to front, so earlier positions stay valid.
                 newInner = inner;
@@ -168,7 +187,7 @@ internal static class SkslLoopHeaders
 
                 string closeIndent = IndentBefore(text, bodyClose);
                 string trimmed = newInner.TrimEnd();
-                newInner = trimmed.EndsWith("continue;", StringComparison.Ordinal)
+                newInner = endsWithOwnContinue
                     ? trimmed + "\n" + closeIndent
                     : trimmed + "\n" + closeIndent + "    " + moved + "\n" + closeIndent;
             }
