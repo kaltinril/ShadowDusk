@@ -32,7 +32,9 @@ The result carries everything the draw code binds:
 | `Uniforms` | Every non-child uniform the SkSL declares, in order (`SkslUniform`: `Name`, `SkslType`, `ArrayLength`, `DefaultValue`). |
 | `Warnings` | Non-fatal findings, including `SD0614` for each synthesized uniform and `SD0017` for an initializer that could not be evaluated. |
 
-Shapes SkSL cannot hold (a vertex shader, a custom interpolant, derivatives, LOD sampling, more than one pass) are refused with `SD0610`–`SD0615`, never approximated.
+Shapes SkSL cannot hold (a vertex shader, a custom interpolant, derivatives, LOD sampling, more than one pass) are refused with `SD0610`–`SD0616`, never approximated.
+
+Constant-bound loops convert as loops; `[unroll]` is not needed (issue #545).
 
 ## Declared defaults
 

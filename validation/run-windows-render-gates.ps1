@@ -79,7 +79,8 @@
     * Skia vs KNI (SkSL)         - validation/SkiaVsKni (issue #369, Phase 62 Area D2): XnaFiddle's
                                    texture-only shaders through the SkSL converter in real
                                    SkiaSharp vs the same .fx's OpenGL build in real KNI SDL2.GL,
-                                   tol 2/255, three positive controls. Image fidelity, not an
+                                   tol 2/255, plus a non-unrolled loop case (issue #545),
+                                   positive controls. Image fidelity, not an
                                    mgfxc diff (Skia has no reference compiler). CI runs it on
                                    llvmpipe too; this run is its GPU-GL-driver KNI arm.
     * Initializer defaults       - validation/InitializerDefaults{Gl,Dx,KniGl,KniDx,Dx12,Vulkan}

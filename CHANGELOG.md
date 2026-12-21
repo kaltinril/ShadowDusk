@@ -12,6 +12,10 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ## [Unreleased]
 
+### Fixed
+
+- **SkSL: constant-bound loops convert without `[unroll]`** ([issue #545](https://github.com/kaltinril/ShadowDusk/issues/545)). Skia rejected every loop SPIRV-Cross emitted ("expected loop index in loop expression", "missing loop expression"), so a loop only converted when `[unroll]` flattened it, which made large SkSL that is slow to convert and to compile on the GPU. The converter now rewrites each for-loop header into the form SkSL accepts and keeps the loop. Loops with `break` or `continue`, which DXC keeps as loops even under `[unroll]`, now convert too, and `[unroll]`, `[loop]`, `[branch]` and `[flatten]` no longer leave preprocessor lines Skia rejects. A header the converter cannot rewrite exactly is refused with the new `SD0616`. Shaders without loops or attributes convert to the same SkSL as before.
+
 ## [0.27.0] - 2026-12-18
 
 ### Added

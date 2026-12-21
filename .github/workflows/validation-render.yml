@@ -49,8 +49,8 @@
 #   * SkiaVsKni              — issue #369 (Phase 62 Area D2) the SkSL converter: XnaFiddle's
 #                              texture-only shaders through SkslConverter in REAL SkiaSharp (CPU
 #                              raster) vs the same .fx built for OpenGL in REAL KNI v4.2.9001
-#                              SDL2.GL, untinted and tinted, tol 2/255, three positive controls
-#                              that must diverge. Single process; the KNI arm needs the GL context.
+#                              SDL2.GL, untinted and tinted, tol 2/255, plus a non-unrolled loop
+#                              case (issue #545); positive controls that must diverge. Single process; the KNI arm needs the GL context.
 #                              With RaylibRoute, the only gates that drive a non-MonoGame runtime.
 #   * SkSLVsGl               — the SkSL INPUT frontend (ShadowDusk.SkSL): the same SkSL in REAL
 #                              SkiaSharp vs converted + built for OpenGL in REAL MonoGame
