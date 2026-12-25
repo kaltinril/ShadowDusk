@@ -12,11 +12,19 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ## [Unreleased]
 
+### Added
+
+### Changed
+
 ### Fixed
 
-- Linux and Android: the first compile in a process could freeze it forever when a garbage collection started while ShadowDusk was checking which DXC or SPIRV-Cross library had been loaded ([issue #504](https://github.com/kaltinril/ShadowDusk/issues/504)). The check no longer runs managed code while the dynamic linker's lock is held.
-- FNA: some shaders compiled without an error and then failed to load, with `Temp register r1 used uninitialized` from MojoShader or `X4000` on FNA's D3D11 driver. An early `return` before a branch is enough to trigger it, and so is passing a matrix from the vertex shader to the pixel shader. The compiler now zeroes the temporary registers such a shader reads before writing. Other FNA shaders compile to the same bytes as before.
-- **SkSL: constant-bound loops convert without `[unroll]`** ([issue #545](https://github.com/kaltinril/ShadowDusk/issues/545)). Skia rejected every loop SPIRV-Cross emitted ("expected loop index in loop expression", "missing loop expression"), so a loop only converted when `[unroll]` flattened it, which made large SkSL that is slow to convert and to compile on the GPU. The converter now rewrites each for-loop header into the form SkSL accepts and keeps the loop. Loops with `break` or `continue`, which DXC keeps as loops even under `[unroll]`, now convert too, and `[unroll]`, `[loop]`, `[branch]` and `[flatten]` no longer leave preprocessor lines Skia rejects. A header the converter cannot rewrite exactly is refused with the new `SD0616`. Shaders without loops or attributes convert to the same SkSL as before.
+## [0.27.1] - 2026-12-25
+
+### Fixed
+
+- Linux and Android: the first compile in a process could freeze it forever when a garbage collection started while ShadowDusk was checking which DXC library (on Android, also which SPIRV-Cross library) had been loaded ([issue #504](https://github.com/kaltinril/ShadowDusk/issues/504)). The check no longer runs managed code while the dynamic linker's lock is held.
+- FNA: some shaders compiled without an error and then failed to load, with `Temp register r1 used uninitialized` from MojoShader or `X4000` on FNA's D3D11 driver. An early `return` before a branch is enough to trigger it, and so is passing a matrix from the vertex shader to the pixel shader. The compiler now zeroes the temporary registers such a shader reads before writing. Other FNA shaders compile to the same bytes as before. A shader that really does read a variable it never assigned now loads and reads zero.
+- **SkSL: constant-bound loops convert without `[unroll]`** ([issue #545](https://github.com/kaltinril/ShadowDusk/issues/545)). Skia rejected the loop headers SPIRV-Cross emits ("expected loop index in loop expression", "missing loop expression"), so a loop only converted when `[unroll]` flattened it, which made large SkSL that is slow to convert and to compile on the GPU. The converter now rewrites each for-loop header into the form SkSL accepts and keeps the loop. Loops with `break` or `continue`, which DXC keeps as loops even under `[unroll]`, now convert too, and `[unroll]`, `[loop]`, `[branch]` and `[flatten]` no longer leave preprocessor lines Skia rejects. A header the converter cannot rewrite exactly is refused with the new `SD0616`. Shaders without loops or attributes convert to the same SkSL as before.
 
 ## [0.27.0] - 2026-12-18
 
@@ -4326,7 +4334,8 @@ WASM-capable build — the same pipeline on every host, with no substitute compi
 - **The MGCB content-processor plugin** is a scaffold; the PATH-based `mgfxc` override is the
   shipping MGCB integration path.
 
-[Unreleased]: https://github.com/kaltinril/ShadowDusk/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/kaltinril/ShadowDusk/compare/v0.27.1...HEAD
+[0.27.1]: https://github.com/kaltinril/ShadowDusk/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/kaltinril/ShadowDusk/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/kaltinril/ShadowDusk/compare/v0.25.1...v0.26.0
 [0.25.1]: https://github.com/kaltinril/ShadowDusk/compare/v0.25.0...v0.25.1

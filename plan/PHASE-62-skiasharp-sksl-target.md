@@ -21,8 +21,8 @@ form) flattened to loose SkSL uniforms, `texture(s, uv)` at the interpolated UV 
 `s.eval(coord)`, and arithmetic UV use → `coord / ShadowDusk_Resolution` with the uniform
 synthesized loudly (`SD0614`).
 
-**The B2 reject-loudly requirement is implemented and is the design's spine** (`SD0610`–`SD0615`):
-a vertex-shader pass, a non-`TEXCOORD0` interpolant, computed-UV sampling, derivatives/`gl_*`
+**The B2 reject-loudly requirement is implemented and is the design's spine** (`SD0610`–`SD0616`):
+a vertex-shader pass, a non-`TEXCOORD0` interpolant, derivatives/`gl_*`
 builtins/MRT, and multi-technique/multi-pass effects are all refused **by name** — never silently
 narrowed. §2.6's prediction held exactly: **the converter's default answer to Gum's own
 `Grayscale.fx` is the `SD0611` rejection** (it reads `COLOR0`), with `TreatVaryingsAsUniforms` as
@@ -42,6 +42,9 @@ slangc, through `SlangCompiler.Compile`'s own OpenGL front half). Seven `.slang`
 fixtures (Gum's Grayscale, Gradient, Sepia, Bloom, Scanlines, Dots, Overlay) render in real
 SkiaSharp at maxd 0 against the `.fx`-sourced SkSL on both routes, each with a mutated-twin
 positive control.
+
+**Loops (issue #545, 2026-12-21):** constant-bound loops convert without `[unroll]`; a for-loop header that
+cannot be rewritten exactly is refused with `SD0616`.
 
 **Open:** a real Gum/SkiaGum consumer trial (OQ1's "is Grayscale representative" question). C1's
 cross-renderer comparison is done since 2026-10-04 (issue #369, Area D2): `validation/SkiaVsKni`
