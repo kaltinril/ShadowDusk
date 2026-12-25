@@ -1,0 +1,39 @@
+# Temporary: red/green proof for issue 504. Removed before merge.
+name: tmp-504
+on:
+  push:
+    branches: [ fix/504-elf-image-gc-deadlock ]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tfm: [ net8.0, net10.0 ]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: chmod +x tools/restore.sh && ./tools/restore.sh
+      - run: dotnet build tests/ShadowDusk.Integration.Tests -c Release -f ${{ matrix.tfm }}
+      - name: probe, five runs
+        run: |
+          red=0
+          for i in 1 2 3 4 5; do
+            dotnet test tests/ShadowDusk.Integration.Tests --no-build -c Release -f ${{ matrix.tfm }} \
+              --filter "FullyQualifiedName~MappedImageLookup" --logger "console;verbosity=detailed" > out.txt 2>&1 || red=$((red+1))
+            grep -E "ELFPROBE|hung past|Passed|Failed|error" out.txt | head -8
+            if [ $i = 1 ]; then tail -c 6000 out.txt; fi
+          done
+          echo "RED RUNS: $red of 5"; [ $red = 0 ]
+      - name: identity tests
+        if: always()
+        run: >
+          dotnet test tests/ShadowDusk.Integration.Tests --no-build -c Release -f ${{ matrix.tfm }}
+          --filter "FullyQualifiedName~VorticeDxcPinTests|FullyQualifiedName~DxcLibraryPathDecoyTests"
