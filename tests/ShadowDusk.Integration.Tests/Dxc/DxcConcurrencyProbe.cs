@@ -48,6 +48,8 @@ public static class DxcConcurrencyProbe
             return DxcSetlocaleAudit.Run();
         if (args.Length > 0 && args[0] == ForkKindProbeArgument)
             return RunForkKindProbe();
+        if (args.Length > 1 && args[0] == ElfImagesGcProbe.ProbeArgument)
+            return ElfImagesGcProbe.Run(args[1]);
         if (args.Length > 1 && args[0] == DxcForeignValidatorTests.PreloadProbeArgument)
             return DxcForeignValidatorTests.RunPreloadProbe(args[1]);
         if (args.Length > 1 && args[0] == DxcLibraryPathDecoyTests.ProbeArgument)
