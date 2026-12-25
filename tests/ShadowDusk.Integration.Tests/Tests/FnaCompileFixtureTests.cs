@@ -746,4 +746,40 @@ public sealed class FnaCompileFixtureTests
         result.IsSuccess.ShouldBeTrue(DescribeErrors(result));
         result.Value.Warnings.ShouldNotContain(w => w.Code == "SD0306");
     }
+
+    // -------------------------------------------------------------------------
+    // Temporaries read before anything wrote them: MojoShader refuses to load those
+    // -------------------------------------------------------------------------
+
+    /// <summary>
+    /// Each source assigns its result on every path, and fxc compiles it to a shader that writes
+    /// before it reads. vkd3d turns the first conditional assignment into <c>n = c ? a : n</c>,
+    /// which reads <c>n</c> before anything wrote it.
+    /// </summary>
+    [FnaTheory]
+    [InlineData("""
+        float2 F(float2 t) { if (t.x > a) return t; [branch] if (t.y > c) return b; return t + b; }
+        """, "PixelShader = compile ps_3_0 PS()")]
+    [InlineData("""
+        float2 F(float2 t) { float2 n; bool q = t.x > a; [flatten] if (q) n = t; [branch] if (!q) n = b; return n; }
+        """, "PixelShader = compile ps_3_0 PS()")]
+    [InlineData("""
+        float2 F(float2 t) { if (t.x > a) return t; [branch] if (t.y > c) return b; return t + b; }
+        """, "VertexShader = compile vs_3_0 VS()")]
+    public async Task ConditionalFirstAssignment_Fna_WritesEveryTemporaryBeforeReadingIt(string function, string stage)
+    {
+        string source = $$"""
+            float a; float2 b; float c;
+            {{function}}
+            float4 PS(float2 t : TEXCOORD0) : COLOR0 { return float4(F(t), 0, 1); }
+            float4 VS(float2 t : TEXCOORD0) : POSITION0 { return float4(F(t), 0, 1); }
+            technique T { pass P { {{stage}}; } }
+            """;
+        using var cts = new CancellationTokenSource(CompileTimeout);
+
+        var result = await CompileFnaSourceAsync(source, null, cts.Token);
+
+        result.IsSuccess.ShouldBeTrue(DescribeErrors(result));
+        Should.NotThrow(() => Fx2BinaryValidator.Parse(result.Value.Data));
+    }
 }
