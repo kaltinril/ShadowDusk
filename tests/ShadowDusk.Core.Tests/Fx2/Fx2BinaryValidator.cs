@@ -753,6 +753,8 @@ public static class Fx2BinaryValidator
                 throw new Fx2ValidationException(
                     $"{ctx}: shader blob does not end with the 0x0000FFFF end token");
 
+            CheckTemporariesWrittenBeforeRead(blob, ctx);
+
             // CTAB per §11 — CtabReader implements the same MojoShader rules (including the
             // CTAB-version == shader-version check).
             Result<CtabTable, ShaderError> ctab = CtabReader.Read(blob, "<embedded fx_2_0 shader>");
@@ -772,6 +774,48 @@ public static class Fx2BinaryValidator
             }
 
             _shaders.Add(new Fx2ParsedShader(stage, version, names, blob.Length));
+        }
+
+        /// <summary>
+        /// MojoShader's <c>parse_source_token</c> rule: a temporary register read before any
+        /// instruction, in stream order, wrote part of it fails the load. The instruction's own
+        /// destination counts as written, because MojoShader parses it first.
+        /// </summary>
+        private static void CheckTemporariesWrittenBeforeRead(ReadOnlySpan<byte> blob, string ctx)
+        {
+            if (((BinaryPrimitives.ReadUInt32LittleEndian(blob) >> 8) & 0xFF) < 2)
+                return; // SM1 tokens carry no operand count
+
+            var written = new HashSet<uint>();
+            int pos = 4;
+            while (pos + 4 <= blob.Length)
+            {
+                uint token = BinaryPrimitives.ReadUInt32LittleEndian(blob[pos..]);
+                uint opcode = token & 0xFFFF;
+                if (token == ShaderEndToken)
+                    return;
+                if (opcode == 0xFFFE)
+                {
+                    pos += 4 + (int)((token >> 16) & 0x7FFF) * 4;
+                    continue;
+                }
+
+                int operands = (int)((token >> 24) & 0xF);
+                bool declaration = opcode is 0x1F or 0x2F or 0x30 or 0x51; // dcl, defb, defi, def
+                bool noDestination = opcode is 0x1B or 0x26 or 0x28 or 0x29 or 0x2D or 0x41 or 0x60; // loop, rep, if, ifc, breakc, texkill, breakp
+                for (int i = 0; i < operands && !declaration; i++)
+                {
+                    uint operand = BinaryPrimitives.ReadUInt32LittleEndian(blob[(pos + 4 + i * 4)..]);
+                    if ((operand & 0x7000_1800) != 0)
+                        continue; // not a temporary
+                    uint register = operand & 0x7FF;
+                    if (i == 0 && !noDestination)
+                        written.Add(register);
+                    else if (!written.Contains(register))
+                        throw new Fx2ValidationException($"{ctx}: Temp register r{register} used uninitialized");
+                }
+                pos += 4 + operands * 4;
+            }
         }
 
         // ---------------------------------------------------------------------

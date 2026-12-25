@@ -2765,7 +2765,12 @@ internal sealed class CompilationPipeline
         if (patchResult.IsFailure)
             return Result<(Fx2Shader, CtabTable, IReadOnlyList<ShaderError>), ShaderError>.Fail(patchResult.Error);
 
-        byte[] bytecode = patchResult.Value;
+        // Zero the temporaries vkd3d reads before anything wrote them, which MojoShader refuses.
+        var initResult = D3d9TempInitializer.Initialize(patchResult.Value, sourceFileName);
+        if (initResult.IsFailure)
+            return Result<(Fx2Shader, CtabTable, IReadOnlyList<ShaderError>), ShaderError>.Fail(initResult.Error);
+
+        byte[] bytecode = initResult.Value;
 
         var ctabResult = CtabReader.Read(bytecode, sourceFileName);
         if (ctabResult.IsFailure)
