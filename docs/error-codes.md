@@ -28,7 +28,7 @@ author's source and everything after them stays verbatim.
 | `SD0400`–`SD0499` | GL portability lint (`GlslPortabilityAnalyzer`) — always warnings, never errors |
 | `SD0500`–`SD0599` | MGCB content-processor plugin |
 | `SD0600`–`SD0609` | Slang input frontend (`SlangFrontend` and its passes) |
-| `SD0610`–`SD0619` | SkSL converter (`SkslConverter` / `SkslGlslMapper`) |
+| `SD0610`–`SD0619` | SkSL converter (`SkslConverter` / `SkslGlslMapper` / `SkslLoopHeaders`) |
 | `SD0620`–`SD0629` | Real-slangc Slang compile route (`ShadowDusk.Slang.SlangCompiler`) |
 | `SD0630`–`SD0639` | raylib converter (`RaylibConverter` / `RaylibGlslMapper`) |
 | `SD0640`–`SD0649` | Real-slangc Slang compile route, continued (`SD0620`–`SD0629` is full): the names slangc generates (`SlangcHoistedResourceNames`) |

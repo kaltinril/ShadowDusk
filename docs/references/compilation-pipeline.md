@@ -393,7 +393,11 @@ browser gates compare.
 **How it works.** Stage 1 runs in `PreserveSm3` mode, so D3D9 constructs (`sampler2D`, `tex2D`,
 `: COLOR` outputs) pass through unchanged. vkd3d compiles each SM2–3 stage to a **D3D9 token
 stream** (`VKD3D_SHADER_TARGET_D3D_BYTECODE`); a small patch canonicalizes a few instruction
-forms MojoShader is strict about. The per-shader constant table (CTAB) is reflected, and
+forms MojoShader is strict about. A second pass (`D3d9TempInitializer`) zeroes every temporary
+register component the shader can read before writing it: vkd3d lowers `if (c) n = a;` to
+`n = c ? a : n`, and MojoShader refuses to load a shader that reads an unwritten register. A shader
+with no such read keeps its bytes, and if no constant register is free to hold the zero, the
+compile fails with `SD0305`. The per-shader constant table (CTAB) is reflected, and
 `Fx2EffectWriter` assembles the `.fxb`. Sampler parameters are typed from what the source
 **declared** (`sampler` to `D3DXPT_SAMPLER`, `sampler2D` to `D3DXPT_SAMPLER2D`, and so on),
 which is `fxc`'s rule; vkd3d infers a dimensioned type from usage instead, and FNA binds off
@@ -495,8 +499,11 @@ the MGFX writer entirely — it produces SkSL **text**, not a `.mgfx`.
 `half4 main(float2 coord)` returning the color (no `gl_FragColor`), `half`-leaning types,
 combined-sampler children rewritten to `uniform shader` values sampled with `.eval(coord)`
 rather than `texture()`, and cbuffer/`$Globals` members flattened to plain SkSL uniforms.
+For-loop headers are rewritten so the increment clause holds only the loop index update, the one
+form SkSL accepts (`SkslLoopHeaders`, issue #545); a header that cannot be rewritten exactly is
+refused with `SD0616`.
 SkSL runtime effects have **no vertex stage and no varyings at all**, so a shader that reads
-a custom interpolant is refused by name (`SD0610`–`SD0615`) rather than silently narrowed,
+a custom interpolant is refused by name (`SD0611`) rather than silently narrowed,
 with an explicit opt-in (`TreatVaryingsAsUniforms`) if treating it as a per-draw constant is
 acceptable. The vertex color `COLOR0`, which every sprite shader reads, converts by default to
 the synthesized `float4` uniform `ShadowDusk_Color` that the consumer sets to the sprite's tint

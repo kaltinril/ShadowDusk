@@ -157,7 +157,7 @@ public sealed record SkslUniform(string Name, string SkslType, int ArrayLength)
 /// never a validation-matrix §1 backend. SkSL is source-only (<c>SKRuntimeEffect</c> has no
 /// bytecode entry point) and runtime effects have <b>no vertex stage and no varyings</b>, which
 /// bounds the convertible set to fragment-only, coordinate-driven effects with uniform inputs.
-/// Everything outside that set is rejected loudly (<c>SD0610</c>–<c>SD0613</c>), never
+/// Everything outside that set is rejected loudly (<c>SD0610</c>–<c>SD0616</c>), never
 /// silently narrowed.</para>
 /// </summary>
 public static class SkslConverter

@@ -281,7 +281,7 @@ public sealed class SlangCompiler
     /// runs for OpenGL (every rejection, the register pass, the per-entry merge and its
     /// <c>SD0625</c>, the <c>.fx</c>-input guard <c>SD0626</c>), then the same
     /// <see cref="SkslConverter"/> a <c>.fx</c> goes through, so every SkSL limit (fragment-only,
-    /// no varyings other than <c>COLOR0</c>, <c>SD0610</c>-<c>SD0615</c>) applies unchanged. Set
+    /// no varyings other than <c>COLOR0</c>, <c>SD0610</c>-<c>SD0616</c>) applies unchanged. Set
     /// <see cref="SkslConvertOptions.SourceName"/> to the <c>.slang</c> name for diagnostics. The
     /// route without this package (the HLSL-compatible subset) is
     /// <see cref="SkslConverter.ConvertSlang"/>.
