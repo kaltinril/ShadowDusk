@@ -6,7 +6,7 @@
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <AssemblyName>ShadowDusk.Core</AssemblyName>
     <RootNamespace>ShadowDusk.Core</RootNamespace>
-    <!-- ElfImages walks dl_iterate_phdr's program headers (issue #350; moved from DxcLoader). -->
+    <!-- ElfImages reads mapped ELF program headers (issue #350; moved from DxcLoader). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Published as part of the ShadowDusk.* set so ShadowDusk.Compiler's
          dependency on it resolves on a feed (consumers add only Compiler). -->

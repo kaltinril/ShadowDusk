@@ -1,15 +1,13 @@
 #nullable enable
 
 using System.Buffers.Binary;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace ShadowDusk.Core;
 
 /// <summary>
 /// Linux and Android: which ELF image the dynamic linker really mapped for a loaded library, and
-/// its GNU build id, read from the MAPPED note segment (<c>dl_iterate_phdr</c>), never from a
-/// file. On Android a library is mapped straight out of the APK and has no file of its own, so
+/// its GNU build id, read from the MAPPED note segment (<c>dladdr</c>), never from a file. On Android a library is mapped straight out of the APK and has no file of its own, so
 /// this is the only identity there is. Shared by <c>DxcLoader</c> (issue #289) and
 /// <c>SpvcLoader</c>'s Android check (issue #350).
 /// </summary>
@@ -37,41 +35,37 @@ internal static class ElfImages
     }
 
     /// <summary>
-    /// Linux and Android: the mapped ELF image whose loadable segments contain
-    /// <paramref name="address"/>, found with <c>dl_iterate_phdr</c>, or <c>null</c>.
+    /// Linux and Android: the mapped ELF image that contains <paramref name="address"/>
+    /// (<c>dladdr</c>), or <c>null</c>. The caller keeps that image loaded.
     /// </summary>
+    /// <remarks>
+    /// Never use <c>dl_iterate_phdr</c> here: it calls back under the dynamic linker's lock, a
+    /// managed callback waits there for a running garbage collection, and the collector's stack
+    /// walk waits for that lock, so the process freezes (issue #504).
+    /// </remarks>
     internal static unsafe ElfImage? ImageContaining(IntPtr address)
     {
-        if (IntPtr.Size != 8 || ResolveDlIteratePhdr() is not { } iterate)
+        if (IntPtr.Size != 8 || ResolveDladdr() is not { } export)
             return null;
 
-        var search = new ElfSearch { Address = (ulong)address };
-        GCHandle state = GCHandle.Alloc(search);
-        try
-        {
-            var dlIteratePhdr =
-                (delegate* unmanaged[Cdecl]<delegate* unmanaged[Cdecl]<DlPhdrInfo*, nuint, IntPtr, int>, IntPtr, int>)iterate;
-            dlIteratePhdr(&VisitImage, GCHandle.ToIntPtr(state));
-        }
-        finally
-        {
-            state.Free();
-        }
-
-        return search.Path is null ? null : new ElfImage(search.Path, search.BuildId);
+        var dladdr = (delegate* unmanaged[Cdecl]<IntPtr, DlInfo*, int>)export;
+        DlInfo info;
+        return dladdr(address, &info) == 0
+            ? null
+            : new ElfImage(Marshal.PtrToStringUTF8(info.FileName) ?? "", MappedBuildId(info.FileBase));
     }
 
-    private static IntPtr? ResolveDlIteratePhdr()
+    private static IntPtr? ResolveDladdr()
     {
-        // The process's global scope first (it holds libc on glibc and bionic alike), then the
-        // libraries that define it by name: glibc's libc.so.6, bionic's libdl.so / libc.so.
-        if (NativeLibrary.TryGetExport(NativeLibrary.GetMainProgramHandle(), "dl_iterate_phdr", out IntPtr address))
+        // The process's global scope first, then the libraries that define it by name: glibc's
+        // libc.so.6 (libdl.so.2 before glibc 2.34), bionic's libdl.so.
+        if (NativeLibrary.TryGetExport(NativeLibrary.GetMainProgramHandle(), "dladdr", out IntPtr address))
             return address;
 
-        foreach (string library in new[] { "libc.so.6", "libdl.so", "libc.so" })
+        foreach (string library in new[] { "libc.so.6", "libdl.so.2", "libdl.so" })
         {
             if (NativeLibrary.TryLoad(library, out IntPtr lib)
-                && NativeLibrary.TryGetExport(lib, "dl_iterate_phdr", out address))
+                && NativeLibrary.TryGetExport(lib, "dladdr", out address))
             {
                 return address;
             }
@@ -80,63 +74,76 @@ internal static class ElfImages
         return null;
     }
 
-    /// <summary><c>dl_iterate_phdr</c>'s callback: stops (returns 1) at the image holding the address.</summary>
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static unsafe int VisitImage(DlPhdrInfo* info, nuint size, IntPtr data)
+    /// <summary>
+    /// The GNU build id of the 64-bit ELF image mapped at <paramref name="imageBase"/>, or
+    /// <c>null</c> when it has none or its headers are not mapped there.
+    /// </summary>
+    internal static unsafe string? MappedBuildId(IntPtr imageBase)
     {
-        try
+        const uint loadSegment = 1;   // PT_LOAD
+        const uint noteSegment = 4;   // PT_NOTE
+        const int smallestPage = 4096;
+
+        var header = (Elf64Ehdr*)imageBase;
+        if (!new ReadOnlySpan<byte>(header, 5).SequenceEqual("\u007fELF\u0002"u8))
+            return null;
+
+        // ELF does not promise that the program headers are mapped. The page holding the ELF
+        // header is, and linkers put them right behind it; anywhere else could be unmapped memory.
+        if (header->Phentsize != sizeof(Elf64Phdr)
+            || header->Phoff > smallestPage
+            || header->Phoff + (ulong)header->Phnum * (ulong)sizeof(Elf64Phdr) > smallestPage)
         {
-            const uint loadSegment = 1;   // PT_LOAD
-            const uint noteSegment = 4;   // PT_NOTE
-
-            var search = (ElfSearch)GCHandle.FromIntPtr(data).Target!;
-            bool contains = false;
-            for (int i = 0; i < info->Phnum && !contains; i++)
-            {
-                Elf64Phdr* segment = &info->Phdr[i];
-                ulong start = info->Addr + segment->Vaddr;
-                contains = segment->Type == loadSegment
-                    && search.Address >= start && search.Address - start < segment->Memsz;
-            }
-
-            if (!contains)
-                return 0;
-
-            search.Path = Marshal.PtrToStringUTF8(info->Name) ?? "";
-            for (int i = 0; i < info->Phnum && search.BuildId is null; i++)
-            {
-                Elf64Phdr* segment = &info->Phdr[i];
-                if (segment->Type != noteSegment || segment->Memsz is 0 or > (1 << 20))
-                    continue;
-
-                var notes = new ReadOnlySpan<byte>((void*)(info->Addr + segment->Vaddr), (int)segment->Memsz);
-                search.BuildId = FindGnuBuildId(notes, segment->Align == 8 ? 8 : 4);
-            }
-
-            return 1;
+            return null;
         }
-        catch
+
+        var segments = new ReadOnlySpan<Elf64Phdr>((byte*)imageBase + header->Phoff, header->Phnum);
+
+        // The first PT_LOAD maps file offset 0 (the header) at the base, at a virtual address that
+        // need not be 0, so the load bias is the base less that address.
+        ulong? bias = null;
+        foreach (Elf64Phdr segment in segments)
         {
-            // Never let an exception cross the native frame; the caller sees "not found".
-            return 1;
+            if (segment.Type == loadSegment)
+            {
+                bias = (ulong)imageBase - (segment.Vaddr - segment.Offset);
+                break;
+            }
         }
+
+        if (bias is null)
+            return null;
+
+        foreach (Elf64Phdr segment in segments)
+        {
+            if (segment.Type != noteSegment || segment.Memsz is 0 or > (1 << 20))
+                continue;
+
+            var notes = new ReadOnlySpan<byte>((void*)(bias.Value + segment.Vaddr), (int)segment.Memsz);
+            if (FindGnuBuildId(notes, segment.Align == 8 ? 8 : 4) is { } buildId)
+                return buildId;
+        }
+
+        return null;
     }
 
-    private sealed class ElfSearch
-    {
-        public ulong Address;
-        public string? Path;
-        public string? BuildId;
-    }
-
-    /// <summary>The leading fields of <c>struct dl_phdr_info</c> (64-bit; glibc and bionic agree).</summary>
+    /// <summary><c>Dl_info</c> from <c>&lt;dlfcn.h&gt;</c>.</summary>
     [StructLayout(LayoutKind.Sequential)]
-    private unsafe struct DlPhdrInfo
+    private struct DlInfo
     {
-        public ulong Addr;
-        public IntPtr Name;
-        public Elf64Phdr* Phdr;
-        public ushort Phnum;
+        public IntPtr FileName;
+        public IntPtr FileBase;
+        public IntPtr SymbolName;
+        public IntPtr SymbolAddress;
+    }
+
+    /// <summary>The fields of <c>Elf64_Ehdr</c> that locate the program headers.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 64)]
+    private struct Elf64Ehdr
+    {
+        [FieldOffset(32)] public ulong Phoff;
+        [FieldOffset(54)] public ushort Phentsize;
+        [FieldOffset(56)] public ushort Phnum;
     }
 
     /// <summary><c>Elf64_Phdr</c>.</summary>
