@@ -197,17 +197,22 @@ public sealed class DxcConcurrencyStressTests
     [Fact(Skip = "ElfImages asks the dynamic linker on Linux and Android only.", SkipUnless = nameof(IsLinux))]
     public async Task MappedImageLookup_ConcurrentWithGarbageCollections_NeverDeadlocks()
     {
+        // Unfixed, one 3 s probe froze in 5 of 5 runs on .NET 8 and 4 of 5 on .NET 10.
+        const int attempts = 2;
         const int seconds = 3;
-        string output = await RunProbeAsync(
-            "mapped-image lookup versus GC probe",
-            TimeSpan.FromSeconds(seconds + 30),
-            ElfImagesGcProbe.ProbeArgument,
-            seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        for (int attempt = 1; attempt <= attempts; attempt++)
+        {
+            string output = await RunProbeAsync(
+                $"mapped-image lookup versus GC probe attempt {attempt}/{attempts}",
+                TimeSpan.FromSeconds(seconds + 30),
+                ElfImagesGcProbe.ProbeArgument,
+                seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-        Dictionary<string, int> counts = ParseCounts(output, "ELFPROBE");
-        counts["lookups"].ShouldBeGreaterThan(0, output);
-        counts["misses"].ShouldBe(0, output);
-        counts["collections"].ShouldBeGreaterThan(0, output);
+            Dictionary<string, int> counts = ParseCounts(output, "ELFPROBE");
+            counts["lookups"].ShouldBeGreaterThan(0, output);
+            counts["misses"].ShouldBe(0, output);
+            counts["collections"].ShouldBeGreaterThan(0, output);
+        }
     }
 
     private static Dictionary<string, int> ParseCounts(string output, string prefix)

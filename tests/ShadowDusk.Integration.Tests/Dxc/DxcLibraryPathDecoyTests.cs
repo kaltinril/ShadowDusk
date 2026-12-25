@@ -140,8 +140,7 @@ public sealed class DxcLibraryPathDecoyTests
             dxcImages.ShouldAllBe(i => Path.GetFileName(Path.GetDirectoryName(i)) == (mac ? rid : "native"),
                 "the mapped libdxcompiler is not the one the build placed beside the assemblies");
 
-            // The image the OS names for ShadowDusk's own DXC handle (dladdr on macOS,
-            // dl_iterate_phdr on Linux): the one DxcLoader verified, and never a decoy.
+            // The image the OS names for ShadowDusk's own DXC handle (dladdr): the one DxcLoader verified, and never a decoy.
             // (Compared by its last two path parts: /proc/self/maps resolves symlinks, the linker's
             // own record keeps the path it was given.)
             string dxcMapped = report["dxcMapped"].ShouldHaveSingleItem();
@@ -302,8 +301,7 @@ public sealed class DxcLibraryPathDecoyTests
             }
         }
 
-        // Which DXC image the OS says ShadowDusk's handle really is (dladdr on macOS,
-        // dl_iterate_phdr on Linux), when DXC was loaded at all.
+        // Which DXC image the OS says ShadowDusk's handle really is (dladdr), when DXC was loaded at all.
         if (DxcLoader.MappedDxcImagePath() is { } dxcMapped)
             Console.WriteLine($"dxcMapped={dxcMapped}");
 

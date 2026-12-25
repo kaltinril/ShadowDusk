@@ -65,7 +65,7 @@ public sealed class VorticeDxcPinTests
 
         NativeLibrary.TryLoad(mapped, out IntPtr handle).ShouldBeTrue();
         ShadowDusk.Core.ElfImages.ElfImage? image = DxcLoader.LoadedImages.ElfImageOf(handle, "DxcCreateInstance");
-        image.ShouldNotBeNull("dl_iterate_phdr did not find the image holding DxcCreateInstance");
+        image.ShouldNotBeNull("dladdr did not find the image holding DxcCreateInstance");
         image.Value.Path.ShouldBe(mapped);
         image.Value.BuildId.ShouldBe(pinned, "the build id read from memory is not the one read from the file");
 
