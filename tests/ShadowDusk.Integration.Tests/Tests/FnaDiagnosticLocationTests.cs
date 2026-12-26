@@ -97,6 +97,10 @@ public sealed class FnaDiagnosticLocationTests
             Vkd3dShaderCompiler.NativeCallObserver.Value = null;
         }
         error.Line.ShouldBe(1000);
+        error.Message.ShouldBe(
+            "Register r32 exceeds limits for shader type 0, version 3.0. " +
+            "This pixel shader needs more than the 32 temporary registers shader model 3 allows. " +
+            "FNA cannot load a newer shader model, so simplify the shader or split it into several techniques.");
 
         // The cost pin. Every vkd3d call this compile made, measured at 22: the two real
         // compiles (vertex shader, then the failing pixel shader), 11 parse-abort probes to
@@ -151,6 +155,7 @@ public sealed class FnaDiagnosticLocationTests
         ShaderError error = await AssertLandsOnAsync(path, "E5017",
             "sampleDir[axis] = 1.0f;",
             "Non-constant vector addressing on store", column: 23, cts.Token);
+        error.Message.ShouldNotContain("temporary registers", Case.Sensitive, "the register hint is for the register limit only");
 
         // vkd3d reports both runtime-indexed stores (137 and 141 in its own count); the raw
         // blob printed under the summary must name the author's line for each.
@@ -167,8 +172,15 @@ public sealed class FnaDiagnosticLocationTests
     public async Task Sm2RegisterPressure_LandsOnTheSkinningAccumulation()
     {
         using var cts = new CancellationTokenSource(CompileTimeout);
-        await AssertLandsOnAsync(TestHelpers.FixturePath("SkinnedEffect.fx"), "E9015",
+        ShaderError error = await AssertLandsOnAsync(TestHelpers.FixturePath("SkinnedEffect.fx"), "E9015",
             "skinning += Bones[vin.Indices[i]] * vin.Weights[i];",
             "Register r12 exceeds limits", column: 26, cts.Token);
+        error.Message.ShouldBe(
+            "Register r12 exceeds limits for shader type 0x1, version 2.0. " +
+            "This vertex shader needs more than the 12 temporary registers shader model 2 allows. " +
+            "Compile both shaders of the pass as shader model 3 (vs_3_0 and ps_3_0), which allows 32 and is the " +
+            "newest FNA can load, or simplify the shader or split it into several techniques.");
+        error.RawDiagnostics!.ShouldContain(
+            ": E9015: Register r12 exceeds limits for shader type 0x1, version 2.0.\n", Case.Sensitive);
     }
 }
