@@ -32,11 +32,24 @@ namespace ShadowDusk.HLSL.Vkd3d;
 /// <para><b>Android and other operating systems:</b> ShadowDusk ships no vkd3d for them (DirectX
 /// and FNA compile on the desktop), so the result is <see cref="LoadErrorCode"/>; nothing is ever
 /// loaded by name from the APK or the system.</para>
+///
+/// <para><b>Linked into the app:</b> a NativeAOT app on a system that loads no dynamic libraries can
+/// link vkd3d-shader statically and set <see cref="StaticallyLinkedSwitch"/>. No file is probed
+/// then; the linked library has to report version <see cref="PinnedVersion"/>.</para>
 /// </summary>
 internal static class Vkd3dLoader
 {
     /// <summary>The diagnostic for a missing, unloadable or foreign vkd3d-shader.</summary>
     internal const string LoadErrorCode = "SD0211";
+
+    /// <summary>
+    /// The <see cref="AppContext"/> switch an app sets to <see langword="true"/> when it links vkd3d-shader
+    /// into its own executable.
+    /// </summary>
+    internal const string StaticallyLinkedSwitch = "ShadowDusk.Vkd3dStaticallyLinked";
+
+    /// <summary>The vkd3d release ShadowDusk pins.</summary>
+    internal const string PinnedVersion = "2.1";
 
     /// <summary>
     /// The SHA-256 of every vkd3d-shader file ShadowDusk ships, by RID. These are the pins in
@@ -55,7 +68,13 @@ internal static class Vkd3dLoader
     private static volatile bool _registered;
     // Cached once it succeeds; a failed load is retried on the next compile (a transient
     // failure, e.g. a file briefly locked, must not refuse every compile for the process).
-    private static readonly PinnedNativeLibrary.RetryableLoad Loaded = new(Load);
+    private static readonly PinnedNativeLibrary.RetryableLoad Loaded =
+        new(() => IsStaticallyLinked
+            ? new PinnedNativeLibrary.LoadResult(IntPtr.Zero, null, CheckStaticallyLinked(Vkd3dNative.GetVersion))
+            : Load());
+
+    private static bool IsStaticallyLinked =>
+        AppContext.TryGetSwitch(StaticallyLinkedSwitch, out bool enabled) && enabled;
 
     /// <summary>
     /// Idempotently installs the import resolver and loads the pinned library, returning
@@ -107,11 +126,40 @@ internal static class Vkd3dLoader
     {
         if (name != Vkd3dNative.LibName) return IntPtr.Zero;
 
+        // The app's own exports. A DirectPInvoke build binds at link time and never gets here.
+        if (IsStaticallyLinked) return NativeLibrary.GetMainProgramHandle();
+
         // Never IntPtr.Zero for our library: that would let the runtime's default probing
         // load whatever the OS search finds. Callers check Register() first, so this only
         // fires for a P/Invoke that skipped it.
         PinnedNativeLibrary.LoadResult result = Loaded.Value;
         return result.Error is null ? result.Handle : throw new DllNotFoundException(result.Error.Message);
+    }
+
+    /// <summary>
+    /// Accepts a vkd3d-shader linked into the app when it is the pinned release. There is no file to
+    /// hash, so the version it reports is the check.
+    /// </summary>
+    internal static ShaderError? CheckStaticallyLinked(Func<string?> getVersion)
+    {
+        string problem;
+        try
+        {
+            // "vkd3d-shader 2.1", then " (git ...)" in a build from a checkout.
+            string version = getVersion() ?? "";
+            if (version.Split(' ') is ["vkd3d-shader", PinnedVersion, ..])
+                return null;
+            problem = $"the linked library reports '{version}'";
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            problem = "it is not linked in: " + ex.Message;
+        }
+
+        return new ShaderError(
+            File: "", Line: 0, Column: 0, Code: LoadErrorCode,
+            Message: $"This app sets {StaticallyLinkedSwitch}, so ShadowDusk uses the vkd3d-shader linked into it, but " +
+                     $"{problem}. Link vkd3d-shader {PinnedVersion}, or remove the switch to use the library ShadowDusk ships.");
     }
 
     private static PinnedNativeLibrary.LoadResult Load()

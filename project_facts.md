@@ -149,6 +149,7 @@ Source of truth for statements about the project. One short fact per line. Updat
 - `d3dcompiler_47.dll` and `fxc.exe` are Windows-only test oracles and never ship to consumers.
 - DXC cannot produce DXBC at all: it only emits SM6 DXIL, and `ID3D11Device::CreateVertexShader` rejects DXIL unconditionally.
 - glslang is not used anywhere in the pipeline; MojoShader is a consumer-runtime component, not one of ours.
+- **One opt-in exception to the pinned-file rule: `ShadowDusk.Vkd3dStaticallyLinked`.** A NativeAOT app that links vkd3d-shader into itself sets this `AppContext` switch, `Vkd3dLoader` then probes no file, and the linked copy must report `vkd3d-shader 2.1` or the compile is `SD0211`. For platforms with no dynamic library loading; ShadowDusk builds and tests none of them.
 - vkd3d-shader is LGPL-2.1+ and ships as a dynamically-linked native binary with a third-party notices file packed into the nupkg root.
 - The SPIRV-Cross binding is raw P/Invoke against the C API rather than `Veldrid.SPIRV`; the rationale was never recorded.
 - `Vortice.Dxc` is the managed DXC wrapper; it was chosen because it bundled prebuilt natives, which ShadowDusk no longer takes from it (Phase 70). Whether other wrappers were evaluated was never recorded.

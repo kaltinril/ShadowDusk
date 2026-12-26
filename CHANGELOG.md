@@ -14,6 +14,8 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Added
 
+- FNA and DirectX 11: a NativeAOT app on a platform that loads no dynamic libraries can link vkd3d-shader 2.1 into itself and set `ShadowDusk.Vkd3dStaticallyLinked`. ShadowDusk then uses the linked copy, after checking the version it reports. Without the switch nothing changes: only the pinned files load ([Linking vkd3d-shader into the app](https://kaltinril.github.io/ShadowDusk/getting-started/installation.html#linking-vkd3d-shader-into-the-app)).
+
 ### Changed
 
 - FNA: a shader that needs more temporary registers than its shader model allows now gets an error that says so and what to do, after vkd3d's own `E9015: Register rN exceeds limits` text and in the `SD0305` raised when it leaves ShadowDusk no register ([issue #548](https://github.com/kaltinril/ShadowDusk/issues/548)). Compiled output does not change.
