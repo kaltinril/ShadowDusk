@@ -27,6 +27,12 @@ export const SHADERS = [
   // for-loop. Including it here renders ShadowDusk's OWN bytes in real KNI WebGL,
   // proving the lowered GLSL loads + renders (the open rung the desktop gate can't reach).
   'Issue107DoWhile',
+  // Issue #547: loop-carried copies in the for-header, which WebGL1 refuses
+  // ("'for' : Invalid expression"). GL rewrite Rule 20 moves them into the body.
+  'Issue547LoopCarriedHeader',
+  // Issue #547: loops whose step reads a body-local. Rendered on HiDef only (run-harness.mjs):
+  // WebGL1 refuses a non-constant step whatever we emit.
+  'Issue547RaymarchBodyStep',
 ];
 
 // Source-relative path for any corpus shader NOT at tests/fixtures/shaders/<name>.fx.
@@ -34,6 +40,8 @@ export const SHADERS = [
 // #107 repro live under examples/.)
 const SOURCE_OVERRIDES = {
   Issue107DoWhile: path.join('examples', 'Issue107DoWhile.fx'),
+  Issue547LoopCarriedHeader: path.join('examples', 'Issue547LoopCarriedHeader.fx'),
+  Issue547RaymarchBodyStep: path.join('examples', 'Issue547RaymarchBodyStep.fx'),
 };
 
 // Phase 35 KNIFX-container WebGL proof: compiled with `--target-runtime kni-knifx` (KNIF

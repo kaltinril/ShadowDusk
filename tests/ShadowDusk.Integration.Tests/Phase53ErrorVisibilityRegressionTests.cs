@@ -201,6 +201,27 @@ public sealed class Phase53ErrorVisibilityRegressionTests : IClassFixture<CliBin
 
     [Fact]
     [Trait("Platform", "OpenGL")]
+    public async Task Sd0402_LoopCarriedCopiesInTheHeader_AreMovedIntoTheBody_Issue547()
+    {
+        // The nested loops used to compile without a warning and fail to load on WebGL1; the
+        // two-value loop used to warn. GL rewrite Rule 20 makes all three conform.
+        using var cts = new CancellationTokenSource(CompileTimeout);
+        var result = await TestHelpers.CompileFixtureAsync(
+            "examples/Issue547LoopCarriedHeader.fx", "OpenGL",
+            mode: InvocationMode.CliProcess, ct: cts.Token, cliBinaryPath: _cli.ExecutablePath);
+
+        result.ExitCode.ShouldBe(0, customMessage: "stderr: " + result.Stderr);
+        result.Stderr.ShouldNotContain("SD0402", Case.Sensitive);
+
+        string glsl = System.Text.Encoding.ASCII.GetString(result.Mgfx);
+        var headers = System.Text.RegularExpressions.Regex.Matches(glsl, @"for \([^\n]*");
+        headers.Count.ShouldBe(3, "DXC must keep all three loops, or the fixture proves nothing");
+        foreach (System.Text.RegularExpressions.Match header in headers)
+            header.Value.ShouldMatch(@"^for \(int (_\d+) = -?\d+; \1 <=? \d+; \1\+\+\)\r?$");
+    }
+
+    [Fact]
+    [Trait("Platform", "OpenGL")]
     public async Task Sd0402_HeaderlessLoopShape_StillWarnsAndStillCompiles_ThroughTheRealCli()
     {
         // SD0402 was the only lint code with NO end-to-end pin: it could stop firing, start

@@ -859,6 +859,7 @@ public static class MonoGameGlslRewriter
             body = FoldReciprocalOfQuotient(body);      // Rule 11 (issue #127)
             body = LowerEmptyIncrementForLoop(body);    // Rule 12 (issue #138, shape 2)
             body = LowerBoundedHeaderlessForLoop(body); // Rule 13 (issue #138, shape 1)
+            body = ForLoopHeaders.RewriteWhereExact(body); // Rule 20 (issue #547)
             body = LowerTruncToSignFloorAbs(body);      // Rule 15 (Apos.Shapes #34)
             body = ReduceTrigArguments(body);           // Rule 16 (issue #215): sin/cos/tan
             body = NonSquareMatrixLowering.Lower(body); // Rule 17 (issue #453): non-square matrices
@@ -1102,6 +1103,13 @@ public static class MonoGameGlslRewriter
         // SPIRV-Cross emits for this idiom; anything else is left for SD0402 to keep
         // warning about.
         body = LowerBoundedHeaderlessForLoop(body);
+
+        // Rule 20 (issue #547): move SPIRV-Cross's loop-carried copies out of the for-header and
+        // fold a hoisted index declaration back in. WebGL1 refuses the header otherwise
+        // ("'for' : Invalid expression"), and NVIDIA's desktop GL renders it wrong when the loop
+        // breaks on its first iteration. Runs after Rules 12 and 13, which own the shapes they
+        // take; a header with no exact rewrite is left as it is and SD0402 warns.
+        body = ForLoopHeaders.RewriteWhereExact(body);
 
         // Rule 15 (Apos.Shapes #34): lower trunc() to a legacy-GLSL-valid expression.
         // SPIRV-Cross has no GLSL operator for HLSL's truncating `%`/fmod (OpFRem —
@@ -3676,7 +3684,8 @@ public static class MonoGameGlslRewriter
     /// If <paramref name="innerBody"/>'s LAST two statements are exactly
     /// <c>&lt;indexVar&gt;++;</c>/<c>&lt;indexVar&gt;--;</c>/<c>&lt;indexVar&gt; OP= expr;</c>
     /// followed by <c>continue;</c>, AND <paramref name="indexVar"/> is written nowhere
-    /// else in the body AND no other <c>continue</c> exists elsewhere, returns the
+    /// else in the body AND no other <c>continue</c> exists elsewhere AND the update reads no
+    /// name the body declares (out of scope in the header), returns the
     /// increment expression to hoist into the for-header plus the body with that
     /// trailing pair removed. Otherwise returns false and leaves the loop untouched —
     /// the conservative, provably-safe bar this rewrite requires.
@@ -3702,7 +3711,13 @@ public static class MonoGameGlslRewriter
             return false;
         }
 
-        incrExpr = tail.Groups["incr"].Value.Trim();
+        string step = tail.Groups["incr"].Value.Trim();
+        if (ForLoopHeaders.FirstBodyLocalReadBy(step, bodyWithoutTail) is not null)
+        {
+            return false;
+        }
+
+        incrExpr = step;
         newInnerBody = bodyWithoutTail;
         return true;
     }
