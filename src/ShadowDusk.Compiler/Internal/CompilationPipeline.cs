@@ -2755,7 +2755,8 @@ internal sealed class CompilationPipeline
         var compileResult = compiler.Compile(request, ct);
         if (compileResult.IsFailure)
             return Result<(Fx2Shader, CtabTable, IReadOnlyList<ShaderError>), ShaderError>.Fail(
-                WaveQuadIntrinsics.Relabel(compileResult.Error, PlatformTarget.Fna, "FNA compiler") ?? compileResult.Error);
+                WaveQuadIntrinsics.Relabel(compileResult.Error, PlatformTarget.Fna, "FNA compiler")
+                ?? D3d9TempRegisters.ExplainLimit(compileResult.Error, stage, shaderModel: profileResult.Value[3] - '0'));
 
         // Canonicalize the instruction forms MojoShader rejects but vkd3d emits
         // (texkill partial writemask; texld src0 swizzle below SM3) — found by the

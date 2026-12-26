@@ -192,12 +192,10 @@ public static class D3d9BytecodePatcher
 
         // One fresh temp serves every site (each mov fully defines it immediately before
         // its single use). SM2 profiles guarantee 12 temps, SM3 32.
-        int tempLimit = major >= 3 ? 32 : 12;
         int patchTemp = maxTemp + 1;
-        if (sites.Count > 0 && patchTemp >= tempLimit)
-            return Fail(sourceFile,
-                $"no free temporary register (r{patchTemp} exceeds the SM{major} limit of {tempLimit}) " +
-                "to canonicalize texkill/texld for MojoShader");
+        if (sites.Count > 0 && patchTemp >= D3d9TempRegisters.Limit(major))
+            return FailWith(sourceFile, D3d9TempRegisters.NoneLeftMessage(
+                kind == 0xFFFE ? ShaderStage.Vertex : ShaderStage.Pixel, major, highestUsed: maxTemp));
 
         // ---- Pass 2: rebuild with the compensating movs inserted.
         var output = new List<byte>(bytecode.Length + sites.Count * 12);
@@ -374,10 +372,13 @@ public static class D3d9BytecodePatcher
         Result<byte[], ShaderError>.Ok(bytes);
 
     private static Result<byte[], ShaderError> Fail(string sourceFile, string detail) =>
+        FailWith(sourceFile, "MojoShader-compatibility patch failed: " + detail);
+
+    private static Result<byte[], ShaderError> FailWith(string sourceFile, string message) =>
         Result<byte[], ShaderError>.Fail(new ShaderError(
             File: sourceFile,
             Line: 0,
             Column: 0,
             Code: "SD0305",
-            Message: "MojoShader-compatibility patch failed: " + detail));
+            Message: message));
 }
