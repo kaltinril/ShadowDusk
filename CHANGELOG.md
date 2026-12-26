@@ -16,6 +16,8 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Changed
 
+- FNA: a shader that needs more temporary registers than its shader model allows now gets an error that says so and what to do, after vkd3d's own `E9015: Register rN exceeds limits` text and in the `SD0305` raised when it leaves ShadowDusk no register ([issue #548](https://github.com/kaltinril/ShadowDusk/issues/548)). Compiled output does not change.
+
 ### Fixed
 
 ## [0.27.1] - 2026-12-25

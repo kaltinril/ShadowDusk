@@ -179,7 +179,7 @@ public sealed class D3d9BytecodePatcherTests
 
         result.IsFailure.ShouldBeTrue("the SD0305 contract says a predicated patch site fails loudly, never silently skipped");
         result.Error.Code.ShouldBe("SD0305");
-        result.Error.Message.ShouldContain("predicated", Case.Sensitive);
+        result.Error.Message.ShouldBe("MojoShader-compatibility patch failed: predicated texkill/texld cannot be canonicalized");
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class D3d9BytecodePatcherTests
 
         result.IsFailure.ShouldBeTrue("a truncated stream must fail as a Result — never throw, never emit corrupt bytes");
         result.Error.Code.ShouldBe("SD0305");
-        result.Error.Message.ShouldContain("truncated or desynchronized", Case.Sensitive);
+        result.Error.Message.ShouldStartWith("MojoShader-compatibility patch failed: token stream truncated or desynchronized", Case.Sensitive);
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public sealed class D3d9BytecodePatcherTests
 
         result.IsFailure.ShouldBeTrue("a comment length overrun must fail as a Result — never throw, never emit corrupt bytes");
         result.Error.Code.ShouldBe("SD0305");
-        result.Error.Message.ShouldContain("truncated or desynchronized", Case.Sensitive);
+        result.Error.Message.ShouldStartWith("MojoShader-compatibility patch failed: token stream truncated or desynchronized", Case.Sensitive);
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class D3d9BytecodePatcherTests
 
         result.IsFailure.ShouldBeTrue("a def with no operands must fail as a Result — never duplicate bytes into the output");
         result.Error.Code.ShouldBe("SD0305");
-        result.Error.Message.ShouldContain("truncated or desynchronized", Case.Sensitive);
+        result.Error.Message.ShouldStartWith("MojoShader-compatibility patch failed: token stream truncated or desynchronized", Case.Sensitive);
     }
 
     [Fact]
@@ -337,13 +337,16 @@ public sealed class D3d9BytecodePatcherTests
         result.Value.ShouldBeSameAs(input);
     }
 
-    [Fact]
-    public void NoFreeTemp_FailsLoudly()
+    // r15 is past the ps_2_0 limit: vkd3d checks only r32 and up there, so such a stream reaches the patch.
+    [Theory]
+    [InlineData(PsV2, 11, "it uses them up to r11, shader model 2 allows 12 (r0 to r11)", Sm2Advice)]
+    [InlineData(PsV2, 15, "it uses them up to r15, shader model 2 allows 12 (r0 to r11)", Sm2Advice)]
+    [InlineData(PsV3, 31, "it uses them up to r31, shader model 3 allows 32 (r0 to r31)", Sm3Advice)]
+    public void NoFreeTemp_FailsLoudly(uint version, int highestTemp, string numbers, string advice)
     {
-        // ps_2_0 allows r0..r11; reference r11 so the patch temp would be r12 — over the limit.
         byte[] input = Stream(
-            PsV2,
-            MovToken, TempDest(11, 0xF), TempSrc(0, 0xE4),
+            version,
+            MovToken, TempDest(highestTemp, 0xF), TempSrc(0, 0xE4),
             TexKillToken, TempDest(1, 0x1),
             End);
 
@@ -351,6 +354,15 @@ public sealed class D3d9BytecodePatcherTests
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("SD0305");
-        result.Error.Message.ShouldContain("free temporary register", Case.Sensitive);
+        result.Error.Message.ShouldBe(
+            $"This pixel shader is out of temporary registers: {numbers}, and ShadowDusk needs a free one " +
+            $"to rewrite texkill/texld into the form FNA's MojoShader loads. {advice}");
     }
+
+    private const string Sm2Advice =
+        "Compile both shaders of the pass as shader model 3 (vs_3_0 and ps_3_0), which allows 32 and is the " +
+        "newest FNA can load, or simplify the shader or split it into several techniques.";
+
+    private const string Sm3Advice =
+        "FNA cannot load a newer shader model, so simplify the shader or split it into several techniques.";
 }
