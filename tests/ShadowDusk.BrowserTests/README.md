@@ -34,7 +34,8 @@ load and render in KNI WebGL, or is a `KNIF`-v11 writer needed?
    verdict).
 
 > **SD corpus = 12 shaders.** `Issue547LoopCarriedHeader` (loop-carried copies in the for-header,
-> [#547](https://github.com/kaltinril/ShadowDusk/issues/547)) proves GL rewrite Rule 20 the same way. The `--corpus=sd` / `--corpus=sd-hidef`
+> [#547](https://github.com/kaltinril/ShadowDusk/issues/547)) proves GL rewrite Rule 20 the same way.
+> `sd-hidef` adds a 13th, `Issue547RaymarchBodyStep` (loop steps that read a body-local), which WebGL1 refuses by design. The `--corpus=sd` / `--corpus=sd-hidef`
 > paths add an 11th shader, **`Issue107DoWhile`** (`tests/fixtures/shaders/examples/Issue107DoWhile.fx`),
 > the issue [#107](https://github.com/kaltinril/ShadowDusk/issues/107) regression: SPIRV-Cross
 > emits a one-shot `do{}while(false)` that WebGL1/GLSL ES 1.00 rejected at load. It is the

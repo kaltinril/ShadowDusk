@@ -105,6 +105,8 @@ const SHADERS = [
   // grayscale, so it keeps the default 2-LSB tolerance. See compile-corpus-sd.mjs.
   // Issue #547: loop-carried copies moved out of the for-header; same reasoning.
   ...(IS_SD ? ['Issue107DoWhile', 'Issue547LoopCarriedHeader'] : []),
+  // Non-constant loop steps: WebGL1 (Reach) refuses them, WebGL2 must accept them.
+  ...(IS_HIDEF ? ['Issue547RaymarchBodyStep'] : []),
 ];
 
 // Each corpus uses its own published wwwroot + references/captures/diffs/results so

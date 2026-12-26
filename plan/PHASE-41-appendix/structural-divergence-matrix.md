@@ -25,7 +25,7 @@
   - Structurally **clean**: **98**
   - **Divergent** (>=1 level): **10**
   - Compile/parse **failures**: **10**
-- Non-golden census cells: **276** (**200** compile, **76** fail with a code)
+- Non-golden census cells: **278** (**202** compile, **76** fail with a code)
 
 ## Golden-backed fixtures — per-level structural verdict
 
@@ -349,6 +349,8 @@ is a CORRECT result, not a defect.
 | examples/Issue140NestedRound.fx | OpenGL | PASS |  |  |
 | examples/Issue547LoopCarriedHeader.fx | DirectX_11 | PASS |  |  |
 | examples/Issue547LoopCarriedHeader.fx | OpenGL | PASS |  |  |
+| examples/Issue547RaymarchBodyStep.fx | DirectX_11 | PASS |  |  |
+| examples/Issue547RaymarchBodyStep.fx | OpenGL | PASS |  |  |
 | examples/Sd0400GradientInDivergentLoop.fx | DirectX_11 | PASS |  |  |
 | examples/Sd0400GradientInDivergentLoop.fx | OpenGL | PASS |  |  |
 | examples/Sd0401SpriteBatchInterpolant.fx | DirectX_11 | PASS |  |  |

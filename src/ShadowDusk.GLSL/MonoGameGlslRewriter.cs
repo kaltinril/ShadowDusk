@@ -3684,7 +3684,8 @@ public static class MonoGameGlslRewriter
     /// If <paramref name="innerBody"/>'s LAST two statements are exactly
     /// <c>&lt;indexVar&gt;++;</c>/<c>&lt;indexVar&gt;--;</c>/<c>&lt;indexVar&gt; OP= expr;</c>
     /// followed by <c>continue;</c>, AND <paramref name="indexVar"/> is written nowhere
-    /// else in the body AND no other <c>continue</c> exists elsewhere, returns the
+    /// else in the body AND no other <c>continue</c> exists elsewhere AND the update reads no
+    /// name the body declares (out of scope in the header), returns the
     /// increment expression to hoist into the for-header plus the body with that
     /// trailing pair removed. Otherwise returns false and leaves the loop untouched —
     /// the conservative, provably-safe bar this rewrite requires.
@@ -3710,7 +3711,13 @@ public static class MonoGameGlslRewriter
             return false;
         }
 
-        incrExpr = tail.Groups["incr"].Value.Trim();
+        string step = tail.Groups["incr"].Value.Trim();
+        if (ForLoopHeaders.FirstBodyLocalReadBy(step, bodyWithoutTail) is not null)
+        {
+            return false;
+        }
+
+        incrExpr = step;
         newInnerBody = bodyWithoutTail;
         return true;
     }

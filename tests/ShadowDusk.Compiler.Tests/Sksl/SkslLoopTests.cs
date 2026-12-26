@@ -359,7 +359,6 @@ public sealed class SkslLoopTests
     [InlineData("a = 0.0;\n    for (; a < 4.0; a = b)\n    {\n        b = a + 1.0;\n    }", "for (; a < 4.0; a = b)", "its init clause does not declare a loop index")]
     [InlineData("for (int i = 0; i < 4; )\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and the body does not end by advancing the index")]
     [InlineData("for (int i = 0; i < 4; )\n    {\n        if (a > 1.0)\n        {\n            continue;\n        }\n        i++;\n        continue;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and another 'continue' in the body does not advance the index")]
-    [InlineData("for (int i = 0; i < 4; )\n    {\n        i += int(a);\n        a = a + 1.0;\n        i++;\n        continue;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and the body also writes the loop index 'i' elsewhere")]
     [InlineData("for (int i = 0; i < 4; a = b, b++)\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; a = b, b++)", "no clause of its increment is the update of the loop index 'i'")]
     [InlineData("for (int i = 0; i < 4; i = int(a), i++)\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; i = int(a), i++)", "another clause of its increment writes the loop index 'i'")]
     [InlineData("for (int i = 0; i < 4; i++, a = float(i))\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; i++, a = float(i))", "a clause after the update of the loop index 'i' reads the updated index")]
@@ -376,6 +375,32 @@ public sealed class SkslLoopTests
             "Appendix A) allows only the loop index update in a for-loop's increment clause, and " +
             "this header could not be rewritten into that form without changing what the loop does, " +
             "so it is refused rather than guessed at. Please open an issue with the shader.");
+    }
+
+    /// <summary>SkSL forbids these loops themselves, so the message names the rule, not a failed conversion.</summary>
+    [Theory]
+    [InlineData(
+        "for (int i = 0; i < 4; )\n    {\n        i += int(a);\n        a = a + 1.0;\n        i++;\n        continue;\n    }",
+        "for (int i = 0; i < 4; )",
+        "the loop body also writes the loop index 'i' before its last step. SkSL (like GLSL ES 1.00 Appendix A) does not allow the body to write the loop index")]
+    [InlineData(
+        "for (float f = 0.0; f < 4.0; )\n    {\n        float d = a;\n        a = d + 1.0;\n        f += max(d, 0.5);\n        continue;\n    }",
+        "for (float f = 0.0; f < 4.0; )",
+        "the step of the loop index 'f' reads 'd', which is declared in the loop body. SkSL (like GLSL ES 1.00 Appendix A) requires a constant step")]
+    [InlineData(
+        "for (int i = 0; i < 4; )\n    {\n        int c = 1, d = 1 + int(a);\n        a = a + 1.0;\n        i += d;\n        continue;\n    }",
+        "for (int i = 0; i < 4; )",
+        "the step of the loop index 'i' reads 'd', which is declared in the loop body. SkSL (like GLSL ES 1.00 Appendix A) requires a constant step")]
+    public void Mapper_LoopSkslForbids_IsRefusedWithTheRule(string loop, string header, string reason)
+    {
+        var mapped = SkslGlslMapper.Map(GlslHead + "    " + loop + "\n" + GlslTail, [], new HashSet<string>(), "hand.glsl");
+
+        mapped.IsFailure.ShouldBeTrue(mapped.IsSuccess ? mapped.Value.SkslText : "");
+        var error = mapped.Error.Single();
+        error.Code.ShouldBe("SD0616");
+        error.Message.ShouldBe(
+            $"the loop header '{header}' cannot be converted: {reason}. Rewrite the loop to advance " +
+            "the index once per iteration by a constant.");
     }
 
     [Fact]

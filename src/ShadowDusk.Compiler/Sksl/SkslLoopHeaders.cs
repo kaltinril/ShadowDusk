@@ -42,12 +42,18 @@ internal static class SkslLoopHeaders
     public static string? Rewrite(string text, out string? failure)
     {
         string? rewritten = ForLoopHeaders.RewriteAll(text, out ForLoopHeaders.Refusal? refusal);
-        failure = refusal is null
-            ? null
-            : $"the loop header '{refusal.Header}' cannot be converted: {refusal.Reason}. SkSL (like GLSL ES 1.00 " +
-              "Appendix A) allows only the loop index update in a for-loop's increment clause, and " +
-              "this header could not be rewritten into that form without changing what the loop does, " +
-              "so it is refused rather than guessed at. Please open an issue with the shader.";
+        failure = refusal switch
+        {
+            null => null,
+            { BrokenLimit: { } limit } =>
+                $"the loop header '{refusal.Header}' cannot be converted: {refusal.Reason}. SkSL (like GLSL ES 1.00 " +
+                $"Appendix A) {limit}. Rewrite the loop to advance the index once per iteration by a constant.",
+            _ =>
+                $"the loop header '{refusal.Header}' cannot be converted: {refusal.Reason}. SkSL (like GLSL ES 1.00 " +
+                "Appendix A) allows only the loop index update in a for-loop's increment clause, and " +
+                "this header could not be rewritten into that form without changing what the loop does, " +
+                "so it is refused rather than guessed at. Please open an issue with the shader.",
+        };
         return rewritten;
     }
 }

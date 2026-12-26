@@ -184,4 +184,56 @@ public sealed class ForLoopHeaderTests
         LoopWarnings(glsl).ShouldHaveSingleItem().Message.ShouldContain(
             "a for loop whose increment clause is not just the index update (\"for (int i = 0; i < 4; a = b, i = k)\")", Case.Sensitive);
     }
+
+    /// <summary>
+    /// The step runs at the same moment in the header as at the end of the body, so it may read a
+    /// value the body changes, as long as the name is declared outside the loop.
+    /// </summary>
+    [Theory]
+    [InlineData("float f = 0.0; f < 4.0;", "f += max(b, 0.5)")]
+    [InlineData("uint u = 0u; u < 4u;", "u += uint(b)")]
+    [InlineData("int i = 0; i < 4;", "i += int(b)")]
+    [InlineData("int i = 0; i < 4;", "i += 2")]
+    public void EmptyIncrement_StepReadingOuterNames_MovesToTheHeader(string range, string step)
+    {
+        const string body = "b = a + 1.0;\n        a = b;";
+
+        Rewrite($"for ({range} )\n    {{\n        {body}\n        {step};\n        continue;\n    }}")
+            .ShouldContain($"{step})", Case.Sensitive);
+        Rewrite($"for ({range} )\n    {{\n        {body}\n        {step};\n        continue;\n    }}")
+            .ShouldNotContain("continue", Case.Sensitive);
+    }
+
+    /// <summary>
+    /// A name declared in the body is not in scope in the header (a raymarch's distance, say), so
+    /// the loop stays as SPIRV-Cross wrote it. Int indices take Rule 12, the others Rule 20.
+    /// </summary>
+    [Theory]
+    [InlineData("float f = 0.0; f < 4.0;", "float d = a;", "f += max(d, 0.5)")]
+    [InlineData("uint u = 0u; u < 4u;", "uint d = uint(a);", "u += d")]
+    [InlineData("int i = 0; i < 4;", "int d = 1 + int(a);", "i += d")]
+    [InlineData("int i = 4; i > 0;", "int d = 1 + int(a);", "i -= d")]
+    [InlineData("int i = 0; i < 4;", "int d;\n        d = int(a);", "i += d")]
+    [InlineData("int i = 0; i < 4;", "int c = 1, d = min(2, c), e;", "i += d")]
+    [InlineData("float f = 0.0; f < 4.0;", "float c = 1.0, d = min(2.0, c), e;", "f += d")]
+    [InlineData("float f = 0.0; f < 4.0;", "const highp float d = a;", "f += d")]
+    [InlineData("float f = 0.0; f < 4.0;", "vec2 d = vec2(a, 1.0);", "f += d.y")]
+    [InlineData("float f = 0.0; f < 4.0;", "float d[2];\n        d[0] = a;", "f += d[0]")]
+    [InlineData("float f = 0.0; f < 4.0;", "float[2] d = float[2](a, a);", "f += d[1]")]
+    [InlineData("float f = 0.0; f < 4.0;", "Hit d = trace(a);", "f += d.dist")]
+    [InlineData("float f = 0.0; f < 4.0;", "if (a > 1.0)\n        {\n            float d = a;\n            a = d;\n        }", "f += d")]
+    [InlineData("float f = 0.0; f < 4.0;", "for (int d = 0; d < 4; d++)\n        {\n            a = a + 1.0;\n        }", "f += float(d)")]
+    public void EmptyIncrement_StepReadingABodyLocal_StaysInTheBody_InBothStages(string range, string declaration, string step)
+    {
+        string loop = $"for ({range} )\n    {{\n        {declaration}\n        a = a + 1.0;\n        {step};\n        continue;\n    }}";
+
+        string pixel = Rewrite(loop);
+        pixel.ShouldContain(loop, Case.Sensitive);
+        LoopWarnings(pixel).ShouldHaveSingleItem().Message.ShouldContain("a for loop with an empty increment", Case.Sensitive);
+
+        MonoGameGlslRewriter.Rewrite(
+                "#version 140\n\nin vec4 in_var_POSITION0;\n\nvoid main()\n{\n    float a = 0.0;\n    " + loop +
+                "\n    gl_Position = in_var_POSITION0 * a;\n}\n", ShaderStage.Vertex)
+            .Glsl.ShouldContain(loop, Case.Sensitive);
+    }
 }

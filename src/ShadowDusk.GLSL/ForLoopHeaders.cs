@@ -17,13 +17,17 @@ namespace ShadowDusk.GLSL;
 ///   <c>break</c> skips both.</item>
 ///   <item><b>An empty increment clause</b> with the body ending <c>i++; continue;</c>: the
 ///   update moves into the header (the GL rewriter's Rule 12 shape). Exact only when no other
-///   <c>continue</c> belongs to the loop, since that one did not advance the index.</item>
+///   <c>continue</c> belongs to the loop, since that one did not advance the index, and when the
+///   update reads nothing the body declares, since that is out of scope in the header.</item>
 /// </list>
 /// </summary>
 internal static class ForLoopHeaders
 {
-    /// <summary>A for-loop header that cannot be rewritten exactly, and why.</summary>
-    internal sealed record Refusal(string Header, string Reason);
+    /// <summary>
+    /// A for-loop header that cannot be rewritten, and why. <paramref name="BrokenLimit"/> is set
+    /// when the loop itself breaks Appendix A, so no header would be accepted.
+    /// </summary>
+    internal sealed record Refusal(string Header, string Reason, string? BrokenLimit = null);
 
     private static readonly Regex ForKeyword = new(@"\bfor\b", RegexOptions.Compiled);
 
@@ -31,6 +35,11 @@ internal static class ForLoopHeaders
         @"^\s*(?:int|uint|float)\s+(?<name>\w+)\s*=(?!=)", RegexOptions.Compiled);
 
     private static readonly Regex WrittenVariable = new(@"\w+", RegexOptions.Compiled);
+
+    // `highp float a = 1.0, b[2]`, as a statement or a for-init. The names are the declarators' first words.
+    private static readonly Regex Declaration = new(
+        @"(?:^|[;{}(:]|\b(?:else|do)\b)\s*(?!(?:return|else|do)\b)(?:\w+\s+)*\w+(?:\s*\[[^\]]*\])*\s+(?<declarators>[A-Za-z_]\w*[^;{}]*)",
+        RegexOptions.Compiled);
 
     // Any name except a called constructor or builtin (`int(4.0)`).
     private static readonly Regex NonConstant = new(@"\b[A-Za-z_]\w*\b(?!\s*\()", RegexOptions.Compiled);
@@ -182,8 +191,18 @@ internal static class ForLoopHeaders
             if (continues.Count != 1)
                 return Refuse(header, "its increment clause is empty and another 'continue' in the body does not advance the index", out refusal);
             if (WritesVariable(inner[..tail.Index], index))
-                return Refuse(header, $"its increment clause is empty and the body also writes the loop index '{index}' elsewhere", out refusal);
+            {
+                refusal = new Refusal(header, $"the loop body also writes the loop index '{index}' before its last step",
+                    "does not allow the body to write the loop index");
+                return null;
+            }
             newIncrement = tail.Groups["incr"].Value.Trim();
+            if (FirstBodyLocalReadBy(newIncrement, inner[..tail.Index]) is { } local)
+            {
+                refusal = new Refusal(header, $"the step of the loop index '{index}' reads '{local}', which is declared in the loop body",
+                    "requires a constant step");
+                return null;
+            }
             newInner = inner[..tail.Index].TrimEnd() + "\n" + IndentBefore(text, bodyClose);
         }
         else
@@ -254,6 +273,21 @@ internal static class ForLoopHeaders
     {
         refusal = new Refusal(header, reason);
         return null;
+    }
+
+    /// <summary>
+    /// The first name in the index update <paramref name="step"/> that <paramref name="body"/>
+    /// declares at any depth, or null. Such a step cannot move to the for-header, where the name is
+    /// not in scope. A step that reads an outer variable the body changes can: the header runs it
+    /// at the same moment, after the body and before the condition.
+    /// </summary>
+    internal static string? FirstBodyLocalReadBy(string step, string body)
+    {
+        HashSet<string> declared = Declaration.Matches(body)
+            .SelectMany(m => SplitTopLevel(m.Groups["declarators"].Value, ','))
+            .Select(d => WrittenVariable.Match(d).Value)
+            .ToHashSet(StringComparer.Ordinal);
+        return Regex.Matches(step, @"(?<!\.)\b[A-Za-z_]\w*").Select(m => m.Value).FirstOrDefault(declared.Contains);
     }
 
     private static bool WritesVariable(string body, string variable) =>
