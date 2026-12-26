@@ -168,4 +168,10 @@ internal static class Vkd3dNative
     /// <summary>void vkd3d_shader_free_messages(char *messages);</summary>
     [DllImport(LibName, EntryPoint = "vkd3d_shader_free_messages", CallingConvention = CallingConvention.Cdecl)]
     internal static extern void FreeMessages(IntPtr messages);
+
+    /// <summary>const char *vkd3d_shader_get_version(unsigned int *major, unsigned int *minor); the string is static.</summary>
+    [DllImport(LibName, EntryPoint = "vkd3d_shader_get_version", CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr GetVersionNative(out uint major, out uint minor);
+
+    internal static string? GetVersion() => Marshal.PtrToStringUTF8(GetVersionNative(out _, out _));
 }

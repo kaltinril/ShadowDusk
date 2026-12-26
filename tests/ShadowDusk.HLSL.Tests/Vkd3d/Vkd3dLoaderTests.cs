@@ -2,6 +2,7 @@
 
 using System.Security.Cryptography;
 using Shouldly;
+using ShadowDusk.Core;
 using ShadowDusk.HLSL.Vkd3d;
 using Xunit;
 
@@ -53,6 +54,43 @@ public sealed class Vkd3dLoaderTests
         string loaded = Vkd3dLoader.LoadedPath.ShouldNotBeNull();
         Path.IsPathFullyQualified(loaded).ShouldBeTrue(loaded);
         Vkd3dLoader.Sha256ByRid.Values.ShouldContain(Sha256Of(loaded), loaded);
+    }
+
+    [Vkd3dFact]
+    public void ThePinnedLibrary_ReportsTheVersionAStaticallyLinkedOneMustHave()
+    {
+        Vkd3dLoader.Register().ShouldBeNull();
+
+        Vkd3dLoader.CheckStaticallyLinked(Vkd3dNative.GetVersion).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("vkd3d-shader 2.1", true)]
+    [InlineData("vkd3d-shader 2.1 (git 1a2b3c4)", true)]
+    [InlineData("vkd3d-shader 2.10", false)]
+    [InlineData("vkd3d-shader 1.17", false)]
+    [InlineData(null, false)]
+    public void AStaticallyLinkedLibrary_IsAcceptedOnlyAsThePinnedRelease(string? version, bool accepted)
+    {
+        ShaderError? error = Vkd3dLoader.CheckStaticallyLinked(() => version);
+
+        (error is null).ShouldBe(accepted);
+        if (error is not null)
+        {
+            error.Code.ShouldBe(Vkd3dLoader.LoadErrorCode);
+            error.Message.ShouldContain(Vkd3dLoader.StaticallyLinkedSwitch);
+        }
+    }
+
+    [Fact]
+    public void AStaticallyLinkedLibrary_ThatIsMissing_IsAnErrorNotACrash()
+    {
+        ShaderError error = Vkd3dLoader
+            .CheckStaticallyLinked(() => throw new EntryPointNotFoundException("vkd3d_shader_get_version"))
+            .ShouldNotBeNull();
+
+        error.Code.ShouldBe(Vkd3dLoader.LoadErrorCode);
+        error.Message.ShouldContain("not linked in");
     }
 
     private static string RepoRoot()

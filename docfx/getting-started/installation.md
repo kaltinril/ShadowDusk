@@ -125,6 +125,20 @@ The FNA path is cross-platform and self-contained: it uses the same `vkd3d-shade
 
 For **DirectX 11**, the default backend is the cross-platform `vkd3d-shader`. Its natives for all four desktop RIDs (win-x64, linux-x64, osx-x64, osx-arm64) ship inside the NuGet package, so DirectX compiles out of the box on Linux, macOS, and Windows, with the same bytes everywhere. On Windows you can opt into Microsoft's `d3dcompiler_47` (a system DLL already present, the most `fxc`-faithful option) via `CompilerOptions.DxbcBackend = DxbcBackend.D3DCompiler`. See the [DirectX DXBC (vkd3d) Path](../architecture/directx-dxbc-vkd3d.md) for details. On Windows on Arm (win-arm64), OpenGL, Vulkan and DirectX 12 compile to the same bytes as win-x64; DirectX 11 and FNA return `SD0211`, because no vkd3d-shader build exists for win-arm64. (The [restore script](restore-native-tools.md) is only for building ShadowDusk itself from source.)
 
+### Linking vkd3d-shader into the app
+
+Some platforms can't load a dynamic library, so a NativeAOT app there has to contain everything it calls. To compile FNA or DirectX 11 shaders in such an app, build vkd3d-shader **2.1** as a static library for the platform and add this to the project:
+
+```xml
+<ItemGroup>
+  <DirectPInvoke Include="vkd3d-shader-1" />
+  <NativeLibrary Include="path/to/libvkd3d-shader.a" />
+  <RuntimeHostConfigurationOption Include="ShadowDusk.Vkd3dStaticallyLinked" Value="true" />
+</ItemGroup>
+```
+
+ShadowDusk can't check the hash of a library that is part of the app, so it checks the version the library reports and returns `SD0211` for any other. ShadowDusk doesn't ship or test these builds. vkd3d is LGPL-2.1-or-later, which has its own terms for static linking.
+
 ## Building from source
 
 ```sh
