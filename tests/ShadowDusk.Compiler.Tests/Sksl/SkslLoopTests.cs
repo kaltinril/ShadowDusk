@@ -313,6 +313,69 @@ public sealed class SkslLoopTests
         error.Message.ShouldContain(named, Case.Sensitive);
     }
 
+    // ---- Pins for the header rewrite itself, at mapper level. ----
+
+    [Theory]
+    // Already the accepted form: not one character moves, loop body included.
+    [InlineData(
+        "for (int i = 0; i < 4; i++)\n    {\n        if (a > 2.0)\n        {\n            continue;\n        }\n        a = a + 1.0;\n    }",
+        "for (int i = 0; i < 4; i++)\n    {\n        if (a > 2.0)\n        {\n            continue;\n        }\n        a = a + 1.0;\n    }")]
+    // A break skips the increment clause, so it gets no copies.
+    [InlineData(
+        "for (int i = 0; i < 4; a = b, i++)\n    {\n        if (a > 2.0)\n        {\n            break;\n        }\n        b = a + 1.0;\n    }",
+        "for (int i = 0; i < 4; i++)\n    {\n        if (a > 2.0)\n        {\n            break;\n        }\n        b = a + 1.0;\n        a = b;\n    }")]
+    // A swap: the copies are order-dependent.
+    [InlineData(
+        "float t;\n    for (int i = 0; i < 4; t = a, a = b, b = t, i++)\n    {\n        b = b + 1.0;\n    }",
+        "for (int i = 0; i < 4; i++)\n    {\n        b = b + 1.0;\n        t = a; a = b; b = t;\n    }")]
+    // The body already ends with this loop's own continue: nothing is appended after it.
+    [InlineData(
+        "for (int i = 0; i < 4; a = b, i++)\n    {\n        b = a + 1.0;\n        continue;\n    }",
+        "for (int i = 0; i < 4; i++)\n    {\n        b = a + 1.0;\n        a = b; continue;\n    }")]
+    // SPIRV-Cross declares the index above the loop: folded back in.
+    [InlineData(
+        "int i = 0;\n    for (; i < 4; a = b, i++)\n    {\n        b = a + 1.0;\n    }",
+        "for (int i = 0; i < 4; i++)\n    {\n        b = a + 1.0;\n        a = b;\n    }")]
+    [InlineData(
+        "int i = 0;\n    for (; i < 4; i++)\n    {\n        a = a + 1.0;\n    }",
+        "for (int i = 0; i < 4; i++)\n    {\n        a = a + 1.0;\n    }")]
+    // Empty increment clause: the update at the end of the body moves into the header.
+    [InlineData(
+        "for (int i = 0; i < 4; )\n    {\n        a = a + 1.0;\n        i++;\n        continue;\n    }",
+        "for (int i = 0; i < 4; i++)\n    {\n        a = a + 1.0;\n    }")]
+    [InlineData(
+        "int i = 0;\n    for (; i < 4; )\n    {\n        a = a + 1.0;\n        i += 2;\n        continue;\n    }",
+        "for (int i = 0; i < 4; i += 2)\n    {\n        a = a + 1.0;\n    }")]
+    public void Mapper_ForHeaderRewrite_EmitsExactly(string loop, string expected)
+    {
+        var mapped = SkslGlslMapper.Map(GlslHead + "    " + loop + "\n" + GlslTail, [], new HashSet<string>(), "hand.glsl");
+        mapped.IsSuccess.ShouldBeTrue(mapped.IsFailure ? string.Join(" | ", mapped.Error.Select(e => $"{e.Code}: {e.Message}")) : "");
+
+        mapped.Value.SkslText.ShouldContain("    " + expected + "\n", Case.Sensitive);
+    }
+
+    [Theory]
+    [InlineData("for (int i = 0; i < 4; a = b, i++)\n        b = a + 1.0;", "for (int i = 0; i < 4; a = b, i++)", "its body is not a braced block")]
+    [InlineData("a = 0.0;\n    for (; a < 4.0; a = b)\n    {\n        b = a + 1.0;\n    }", "for (; a < 4.0; a = b)", "its init clause does not declare a loop index")]
+    [InlineData("for (int i = 0; i < 4; )\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and the body does not end by advancing the index")]
+    [InlineData("for (int i = 0; i < 4; )\n    {\n        if (a > 1.0)\n        {\n            continue;\n        }\n        i++;\n        continue;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and another 'continue' in the body does not advance the index")]
+    [InlineData("for (int i = 0; i < 4; a = b, b++)\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; a = b, b++)", "no clause of its increment is the update of the loop index 'i'")]
+    [InlineData("for (int i = 0; i < 4; i = int(a), i++)\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; i = int(a), i++)", "another clause of its increment writes the loop index 'i'")]
+    [InlineData("for (int i = 0; i < 4; i++, a = float(i))\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; i++, a = float(i))", "a clause after the update of the loop index 'i' reads the updated index")]
+    public void Mapper_Refusal_NamesTheHeaderAndTheReason(string loop, string header, string reason)
+    {
+        var mapped = SkslGlslMapper.Map(GlslHead + "    " + loop + "\n" + GlslTail, [], new HashSet<string>(), "hand.glsl");
+
+        mapped.IsFailure.ShouldBeTrue(mapped.IsSuccess ? mapped.Value.SkslText : "");
+        var error = mapped.Error.Single();
+        error.Code.ShouldBe("SD0616");
+        error.Message.ShouldBe(
+            $"the loop header '{header}' cannot be converted: {reason}. SkSL (like GLSL ES 1.00 " +
+            "Appendix A) allows only the loop index update in a for-loop's increment clause, and " +
+            "this header could not be rewritten into that form without changing what the loop does, " +
+            "so it is refused rather than guessed at. Please open an issue with the shader.");
+    }
+
     [Fact]
     public void IdentifierStartingWithFor_PassesThroughUnchanged()
     {
