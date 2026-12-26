@@ -14,6 +14,14 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.28.0] - 2026-12-26
+
+### Added
+
 - FNA and DirectX 11: a NativeAOT app on a platform that loads no dynamic libraries can link vkd3d-shader 2.1 into itself and set `ShadowDusk.Vkd3dStaticallyLinked`. ShadowDusk then uses the linked copy, after checking the version it reports. Without the switch nothing changes: only the pinned files load ([Linking vkd3d-shader into the app](https://kaltinril.github.io/ShadowDusk/getting-started/installation.html#linking-vkd3d-shader-into-the-app)).
 
 ### Changed
@@ -4342,7 +4350,8 @@ WASM-capable build — the same pipeline on every host, with no substitute compi
 - **The MGCB content-processor plugin** is a scaffold; the PATH-based `mgfxc` override is the
   shipping MGCB integration path.
 
-[Unreleased]: https://github.com/kaltinril/ShadowDusk/compare/v0.27.1...HEAD
+[Unreleased]: https://github.com/kaltinril/ShadowDusk/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/kaltinril/ShadowDusk/compare/v0.27.1...v0.28.0
 [0.27.1]: https://github.com/kaltinril/ShadowDusk/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/kaltinril/ShadowDusk/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/kaltinril/ShadowDusk/compare/v0.25.1...v0.26.0

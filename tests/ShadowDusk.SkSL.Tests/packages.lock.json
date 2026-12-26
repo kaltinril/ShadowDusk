@@ -165,14 +165,14 @@
       "shadowdusk.shadertoy": {
         "type": "Project",
         "dependencies": {
-          "ShadowDusk.Core": "[0.27.1, )"
+          "ShadowDusk.Core": "[0.28.0, )"
         }
       },
       "shadowdusk.sksl": {
         "type": "Project",
         "dependencies": {
-          "ShadowDusk.Core": "[0.27.1, )",
-          "ShadowDusk.ShaderToy": "[0.27.1, )"
+          "ShadowDusk.Core": "[0.28.0, )",
+          "ShadowDusk.ShaderToy": "[0.28.0, )"
         }
       }
     },
@@ -340,14 +340,14 @@
       "shadowdusk.shadertoy": {
         "type": "Project",
         "dependencies": {
-          "ShadowDusk.Core": "[0.27.1, )"
+          "ShadowDusk.Core": "[0.28.0, )"
         }
       },
       "shadowdusk.sksl": {
         "type": "Project",
         "dependencies": {
-          "ShadowDusk.Core": "[0.27.1, )",
-          "ShadowDusk.ShaderToy": "[0.27.1, )"
+          "ShadowDusk.Core": "[0.28.0, )",
+          "ShadowDusk.ShaderToy": "[0.28.0, )"
         }
       }
     }

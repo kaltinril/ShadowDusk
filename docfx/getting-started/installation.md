@@ -137,6 +137,8 @@ Some platforms can't load a dynamic library, so a NativeAOT app there has to con
 </ItemGroup>
 ```
 
+Techniques that come from a macro, such as MonoGame's `TECHNIQUE(...)`, need DXC as well, which isn't linked in. Write them out as `technique { ... }` in such an app.
+
 ShadowDusk can't check the hash of a library that is part of the app, so it checks the version the library reports and returns `SD0211` for any other. ShadowDusk doesn't ship or test these builds. vkd3d is LGPL-2.1-or-later, which has its own terms for static linking.
 
 ## Building from source
