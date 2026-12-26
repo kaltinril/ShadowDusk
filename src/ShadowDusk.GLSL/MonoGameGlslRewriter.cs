@@ -859,6 +859,7 @@ public static class MonoGameGlslRewriter
             body = FoldReciprocalOfQuotient(body);      // Rule 11 (issue #127)
             body = LowerEmptyIncrementForLoop(body);    // Rule 12 (issue #138, shape 2)
             body = LowerBoundedHeaderlessForLoop(body); // Rule 13 (issue #138, shape 1)
+            body = ForLoopHeaders.RewriteWhereExact(body); // Rule 20 (issue #547)
             body = LowerTruncToSignFloorAbs(body);      // Rule 15 (Apos.Shapes #34)
             body = ReduceTrigArguments(body);           // Rule 16 (issue #215): sin/cos/tan
             body = NonSquareMatrixLowering.Lower(body); // Rule 17 (issue #453): non-square matrices
@@ -1102,6 +1103,13 @@ public static class MonoGameGlslRewriter
         // SPIRV-Cross emits for this idiom; anything else is left for SD0402 to keep
         // warning about.
         body = LowerBoundedHeaderlessForLoop(body);
+
+        // Rule 20 (issue #547): move SPIRV-Cross's loop-carried copies out of the for-header and
+        // fold a hoisted index declaration back in. WebGL1 refuses the header otherwise
+        // ("'for' : Invalid expression"), and NVIDIA's desktop GL renders it wrong when the loop
+        // breaks on its first iteration. Runs after Rules 12 and 13, which own the shapes they
+        // take; a header with no exact rewrite is left as it is and SD0402 warns.
+        body = ForLoopHeaders.RewriteWhereExact(body);
 
         // Rule 15 (Apos.Shapes #34): lower trunc() to a legacy-GLSL-valid expression.
         // SPIRV-Cross has no GLSL operator for HLSL's truncating `%`/fmod (OpFRem —

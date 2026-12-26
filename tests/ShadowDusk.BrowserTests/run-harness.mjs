@@ -103,7 +103,8 @@ const SHADERS = [
   // Issue #107 do-while -> for lowering. Loaded ONLY on the SD corpus (it proves OUR
   // emitted GLSL loads in WebGL1; there is no mgfxc golden for it). Deterministic
   // grayscale, so it keeps the default 2-LSB tolerance. See compile-corpus-sd.mjs.
-  ...(IS_SD ? ['Issue107DoWhile'] : []),
+  // Issue #547: loop-carried copies moved out of the for-header; same reasoning.
+  ...(IS_SD ? ['Issue107DoWhile', 'Issue547LoopCarriedHeader'] : []),
 ];
 
 // Each corpus uses its own published wwwroot + references/captures/diffs/results so

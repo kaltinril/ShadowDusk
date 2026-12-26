@@ -42,6 +42,8 @@ string[] optionalNames =
 {
     // Issue #107 do-while -> for lowering proof (compile-corpus-sd.mjs compiles it).
     "Issue107DoWhile",
+    // Issue #547 loop-carried for-header proof.
+    "Issue547LoopCarriedHeader",
 };
 
 var jobs = new List<(string Name, byte[]? Bytes)>();

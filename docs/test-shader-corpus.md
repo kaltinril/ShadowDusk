@@ -139,6 +139,7 @@ its GLSL backend wraps around an entry point / inlined helper containing an earl
 | File | Bug-class it guards | Runtimes |
 |---|---|---|
 | `Issue107DoWhile.fx` | The verbatim #107 reporter helper (`TestEarlyReturn`, nested-`if` early return): the wrapper must not survive as a raw `do { … } while(false)` (WebGL1 / KNI Reach rejects it at load). Pinned by `HidefGeneralityFixtureTests` to be do-while-free and, since #136, wrapper-loop-free (unwrapped, not lowered to a for-loop). | GL (KNI Reach + HiDef) |
+| `Issue547LoopCarriedHeader.fx` | Nested loops with `continue` and a loop with `break`, all carrying values between iterations (issue #547): the copies must leave the for-header, which WebGL1 refuses. Pinned by `Phase53ErrorVisibilityRegressionTests` and rendered in the browser SD corpus. | GL (KNI Reach + HiDef) |
 | `Issue136HelperGradient.fx` | An inlined helper that **both early-returns and takes a derivative** (`fwidth`) with an entry-point early return around it — the nested-wrapper shape that ANGLE D3D11 (WebGL on Windows) poisons if left as a divergent loop. Pinned by `EarlyReturnHelperGradient…Issue136` so no gradient op lands inside a loop with a divergent exit in the emitted GL GLSL. | GL (KNI Reach + HiDef) |
 
 These are compile + structural pins (emitted-GLSL shape), not pixel-equivalence

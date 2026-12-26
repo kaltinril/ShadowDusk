@@ -679,6 +679,12 @@
     "dxil": "49c3ae1639206b0c3c436507c396ef16e3f5b2fbcf06499af58247c41c1da340",
     "warnings": []
   },
+  "DirectX12.Debug/examples/Issue547LoopCarriedHeader.fx": {
+    "mgfx": "d6c569cb314de72ad0ed09c362088e4a68cb1610d075becd7fa9d03f41dc48f8",
+    "mgfxNormalized": "e9e173b4fc3bcebeb30eb379af20a8f67882dfdec2bacbfe201b70b1615acc33",
+    "dxil": "53ed2c514cd2b9e8e6ed3067f839c8ca80d3dbb5cea9ccaeb94407a8544fe111",
+    "warnings": []
+  },
   "DirectX12.Debug/examples/Sd0400GradientInDivergentLoop.fx": {
     "mgfx": "d3912f78d2760af5474a8c32518b5df4d0e646d6ddfb456e0263c602eb7d00ab",
     "mgfxNormalized": "7b37d2b558984ee8e7c705ac2149884e99667a71c92ca500f26f51cf6a16407e",
@@ -1865,6 +1871,12 @@
     "dxil": "fd1a466295cb7b14f3b7fb45374ae9b7ecf5fb587d8e3ddbe1ee0bbb48d0040a",
     "warnings": []
   },
+  "DirectX12/examples/Issue547LoopCarriedHeader.fx": {
+    "mgfx": "a2498d38a61cae5c8998d8b930707a6ed724429615d1bbb819d1b13c1b45d06f",
+    "mgfxNormalized": "026b779ecef024f251305687a38b7ec0b8cc0e1c13fb4ec43310e98ae6d19187",
+    "dxil": "6229a4c9f3f1a5af1da26e162fc97bfbb544cc7fca537e5e9589891d6dddab11",
+    "warnings": []
+  },
   "DirectX12/examples/Sd0400GradientInDivergentLoop.fx": {
     "mgfx": "c7dd5749414f0b333fd8a591b69eb7de88753f2eacda57c1fddf9d9eaf6b85d9",
     "mgfxNormalized": "08ae7f2ba61777c6cc940c9a2a9eb45087f64eb84e17469fc66ecb32e752aecf",
@@ -2943,6 +2955,11 @@
     "spirv": "bd6d737a6834e3759e089a0790702bdd80b85e73a1cbc0759c32e7f3b6244737",
     "warnings": []
   },
+  "Vulkan.Debug/examples/Issue547LoopCarriedHeader.fx": {
+    "mgfx": "3631beadd0b7f77c228953a471bff3b50b110aa14a735b0bdc534ebfdc912da6",
+    "spirv": "a661d8af21ca343734a06439a9a0c0d65d49cacb3b0109c527ee10d3f018001b",
+    "warnings": []
+  },
   "Vulkan.Debug/examples/Sd0400GradientInDivergentLoop.fx": {
     "mgfx": "04be26de5bd4e32cc28541bc5fa64236b6b066be4647c0560bf12307db632e4b",
     "spirv": "cbaf4b0eb0859d71d373c4dfc4e64ec5f8d33cf53abe2e50f73b4ce4c0db8519",
@@ -3946,6 +3963,11 @@
   "Vulkan/examples/Issue140NestedRound.fx": {
     "mgfx": "dce05cac67be0ad65dd6f187f7392de57a4fd6d91b86c3823d119ff0e6527d9b",
     "spirv": "1aa23715ffaf24940357fe4089474bbe990383332238ff82d905493aad59e5d9",
+    "warnings": []
+  },
+  "Vulkan/examples/Issue547LoopCarriedHeader.fx": {
+    "mgfx": "4c63c4a8c6cd9e12feb7648cda1f14dcc8dd800baceb531f91a38d70a0d9efee",
+    "spirv": "6c634932540ebf923e9de1822f201f4af687a735acbfe878f4cc4444b23191fc",
     "warnings": []
   },
   "Vulkan/examples/Sd0400GradientInDivergentLoop.fx": {

@@ -18,6 +18,9 @@ that loads and renders identically to `mgfxc`'s in the real MonoGame/KNI runtime
 
 ### Fixed
 
+- **OpenGL: loops that carry values between iterations load on WebGL1 / KNI Reach** ([issue #547](https://github.com/kaltinril/ShadowDusk/issues/547)). SPIRV-Cross put the copies in the for-header, which WebGL1 refuses (`'for' : Invalid expression`). They now move into the loop body. This also fixes wrong pixels on NVIDIA desktop GL when such a loop breaks on its first iteration. Shaders without such a loop compile to the same bytes.
+- OpenGL: `SD0402` now also warns about a loop whose increment clause is not just the index update, or whose start, bound or step is not constant (such as a uniform bound). WebGL1 refused these without a warning.
+
 ## [0.27.1] - 2026-12-25
 
 ### Fixed

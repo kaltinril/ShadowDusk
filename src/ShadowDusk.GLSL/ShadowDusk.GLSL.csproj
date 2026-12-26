@@ -24,6 +24,8 @@
   <ItemGroup>
     <!-- Phase 50: SpvcLoaderTests asserts the pure RID map (incl. the android-* RIDs). -->
     <InternalsVisibleTo Include="ShadowDusk.GLSL.Tests" />
+    <!-- The SkSL converter shares ForLoopHeaders with the GL rewriter (issue #547). -->
+    <InternalsVisibleTo Include="ShadowDusk.Compiler" />
   </ItemGroup>
 
   <ItemGroup>

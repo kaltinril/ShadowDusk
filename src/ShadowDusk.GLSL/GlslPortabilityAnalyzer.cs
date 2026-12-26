@@ -324,7 +324,7 @@ public static class GlslPortabilityAnalyzer
     }
 
     /// <summary>
-    /// SD0402 (issue #138): a loop shape outside GLSL ES 1.00 Appendix A. WebGL1 /
+    /// SD0402 (issues #138, #547): a loop shape outside GLSL ES 1.00 Appendix A. WebGL1 /
     /// KNI Reach enforce Appendix A at Effect-load time (ANGLE's ValidateLimitations
     /// pass for #version-100 shaders), so the effect may fail to load there — desktop
     /// GL, WebGL2, and KNI HiDef are unaffected. mgfxc's SM3 pipeline force-unrolled
@@ -366,7 +366,7 @@ public static class GlslPortabilityAnalyzer
 
             // Split the for-header at TOP-LEVEL semicolons (paren-depth 0) so a
             // function call in the condition cannot confuse the classification.
-            (string init, string increment, bool wellFormed) = SplitForHeader(glsl, open, close);
+            (string init, string condition, string increment, bool wellFormed) = SplitForHeader(glsl, open, close);
             if (!wellFormed)
                 continue;
 
@@ -375,6 +375,12 @@ public static class GlslPortabilityAnalyzer
             else if (increment.Trim().Length == 0)
                 Warn($"a for loop with an empty increment — the index advances in the body " +
                      $"(\"{Snippet(glsl, m.Index, close)}\")");
+            else if (!ForLoopHeaders.IncrementIsOnlyTheIndexUpdate(init, increment))
+                Warn($"a for loop whose increment clause is not just the index update " +
+                     $"(\"{Snippet(glsl, m.Index, close)}\")");
+            else if (!ForLoopHeaders.HasConstantRange(init, condition, increment))
+                Warn($"a for loop whose index does not run from a constant to a constant in " +
+                     $"constant steps (\"{Snippet(glsl, m.Index, close)}\")");
         }
 
         foreach (Match m in DoBlock.Matches(glsl))
@@ -417,7 +423,7 @@ public static class GlslPortabilityAnalyzer
         return bodies;
     }
 
-    private static (string Init, string Increment, bool WellFormed) SplitForHeader(
+    private static (string Init, string Condition, string Increment, bool WellFormed) SplitForHeader(
         string glsl, int open, int close)
     {
         int depth = 0;
@@ -431,15 +437,16 @@ public static class GlslPortabilityAnalyzer
             {
                 if (firstSemi < 0) firstSemi = i;
                 else if (secondSemi < 0) secondSemi = i;
-                else return (string.Empty, string.Empty, false); // not a plain for-header
+                else return (string.Empty, string.Empty, string.Empty, false); // not a plain for-header
             }
         }
         if (firstSemi < 0 || secondSemi < 0)
-            return (string.Empty, string.Empty, false);
+            return (string.Empty, string.Empty, string.Empty, false);
 
         string init      = glsl[(open + 1)..firstSemi];
+        string condition = glsl[(firstSemi + 1)..secondSemi];
         string increment = glsl[(secondSemi + 1)..close];
-        return (init, increment, true);
+        return (init, condition, increment, true);
     }
 
     // A do-while's trailing `} while (...)` is the ONLY `while` whose preceding `}` closes a

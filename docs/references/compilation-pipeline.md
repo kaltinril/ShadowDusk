@@ -500,7 +500,7 @@ the MGFX writer entirely — it produces SkSL **text**, not a `.mgfx`.
 combined-sampler children rewritten to `uniform shader` values sampled with `.eval(coord)`
 rather than `texture()`, and cbuffer/`$Globals` members flattened to plain SkSL uniforms.
 For-loop headers are rewritten so the increment clause holds only the loop index update, the one
-form SkSL accepts (`SkslLoopHeaders`, issue #545); a header that cannot be rewritten exactly is
+form SkSL accepts (`ForLoopHeaders`, shared with GL rewrite Rule 20, issues #545 and #547); a header that cannot be rewritten exactly is
 refused with `SD0616`.
 SkSL runtime effects have **no vertex stage and no varyings at all**, so a shader that reads
 a custom interpolant is refused by name (`SD0611`) rather than silently narrowed,

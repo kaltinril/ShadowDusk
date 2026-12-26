@@ -359,9 +359,11 @@ public sealed class SkslLoopTests
     [InlineData("a = 0.0;\n    for (; a < 4.0; a = b)\n    {\n        b = a + 1.0;\n    }", "for (; a < 4.0; a = b)", "its init clause does not declare a loop index")]
     [InlineData("for (int i = 0; i < 4; )\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and the body does not end by advancing the index")]
     [InlineData("for (int i = 0; i < 4; )\n    {\n        if (a > 1.0)\n        {\n            continue;\n        }\n        i++;\n        continue;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and another 'continue' in the body does not advance the index")]
+    [InlineData("for (int i = 0; i < 4; )\n    {\n        i += int(a);\n        a = a + 1.0;\n        i++;\n        continue;\n    }", "for (int i = 0; i < 4; )", "its increment clause is empty and the body also writes the loop index 'i' elsewhere")]
     [InlineData("for (int i = 0; i < 4; a = b, b++)\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; a = b, b++)", "no clause of its increment is the update of the loop index 'i'")]
     [InlineData("for (int i = 0; i < 4; i = int(a), i++)\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; i = int(a), i++)", "another clause of its increment writes the loop index 'i'")]
     [InlineData("for (int i = 0; i < 4; i++, a = float(i))\n    {\n        b = a + 1.0;\n    }", "for (int i = 0; i < 4; i++, a = float(i))", "a clause after the update of the loop index 'i' reads the updated index")]
+    [InlineData("for (float i = 0.0; i < 4.0; i += a, a = b)\n    {\n        b = a + 1.0;\n    }", "for (float i = 0.0; i < 4.0; i += a, a = b)", "a clause after the update of the loop index 'i' overwrites a value the update reads")]
     public void Mapper_Refusal_NamesTheHeaderAndTheReason(string loop, string header, string reason)
     {
         var mapped = SkslGlslMapper.Map(GlslHead + "    " + loop + "\n" + GlslTail, [], new HashSet<string>(), "hand.glsl");
